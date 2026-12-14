@@ -1,0 +1,370 @@
+<!-- test -->
+ligne2<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRAHA55 CRM</title>
+<meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1217;--s1:#161b23;--s2:#1d2430;--ln:#2a3343;--ink:#e9eef6;--mut:#97a3b6;--ac:#5b8cff;--ac2:#7fe3d0;--ok:#3ccf91;--warn:#ffb15b;--hd:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body,#root{height:100%}
+body{margin:0;background:var(--bg) radial-gradient(900px 500px at 85% -10%,#1c3a6b55,transparent 70%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--hd);line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--s2);border:1px solid var(--ln)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button:hover{border-color:var(--ac)}
+input,select,textarea{background:#0c0f14;border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.mut{color:var(--mut)}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#5b8cff22;color:#a9c2ff;border:1px solid #5b8cff44}
+.tag.pr{background:#7fe3d01c;color:var(--ac2);border-color:#7fe3d044}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.login{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+.lcard{width:min(420px,100%);background:#161b23ee;border:1px solid var(--ln);border-radius:20px;padding:32px 28px;box-shadow:0 0 0 1px #5b8cff22,0 30px 80px #000a,0 0 120px #5b8cff22}
+.lcard form{display:grid;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--hd);font-weight:700;font-size:22px;letter-spacing:.02em}
+.logo i{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--ac),var(--ac2),var(--ac));box-shadow:0 0 20px #5b8cff88}
+.lcard h1{font-size:36px;margin:22px 0 4px}
+.err{color:#ff8a8a;min-height:1.2em;margin:0;font-size:14px}
+.demo{margin-top:22px;border-top:1px solid var(--ln);padding-top:16px;font-size:14px}
+.demo div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.demo button{min-height:36px;font-size:14px;padding:0 12px}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);height:100%}
+aside{background:var(--s1);border-right:1px solid var(--ln);display:flex;flex-direction:column;gap:20px;padding:20px 14px}
+nav{display:grid;gap:4px}
+nav button{text-align:left;background:none;border-color:transparent;color:var(--mut);font-weight:500}
+nav button.on{background:#5b8cff1f;color:var(--ink);border-color:#5b8cff55;box-shadow:inset 3px 0 0 var(--ac)}
+.who{margin-top:auto;font-size:14px;display:grid;gap:8px}
+.who b{font-size:15px}
+main{overflow:auto;padding:28px clamp(16px,3vw,40px) 60px}
+@media(max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{flex-direction:row;align-items:center;flex-wrap:wrap;padding:10px 16px;gap:10px;border-right:0;border-bottom:1px solid var(--ln)}nav{display:flex;overflow-x:auto;order:3;width:100%}nav button{flex:none}nav button.on{box-shadow:inset 0 -3px 0 var(--ac)}.who{margin:0 0 0 auto;display:flex;align-items:center}.who .mut{display:none}}
+.vh{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.vh h1{font-size:clamp(32px,4vw,44px)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:16px}
+.kpi b{display:block;font-family:var(--hd);font-size:32px;line-height:1.1}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi.hi{background:linear-gradient(135deg,#5b8cff33,#7fe3d014);border-color:#5b8cff66}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.bar input{flex:1 1 260px;width:auto}.bar select{flex:0 1 220px;width:auto}
+table{width:100%;border-collapse:collapse;background:var(--s1);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:12px 14px;border-bottom:1px solid var(--ln)}
+td{padding:12px 14px;border-bottom:1px solid #222a37}
+tbody tr{cursor:pointer}tbody tr:hover{background:#5b8cff12}
+.list{display:grid;gap:8px;max-width:820px}
+.it{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:14px 18px;min-height:64px}
+.it:hover{border-color:var(--ac);background:#5b8cff10}
+.it .n{flex:1;display:grid;gap:2px}.it .n b{font-size:17px}.it .n span{color:var(--mut);font-size:14px}
+.it .o{color:var(--mut);font-size:14px;text-align:right}
+.it .go{color:var(--mut);font-size:22px}
+.pc{display:grid;gap:6px;flex:0 0 150px}.pc span{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.pc{flex-basis:90px}.it .o{display:none}}
+.cnt{color:var(--mut);margin:-12px 0 18px}
+.dh{font-family:Inter,sans-serif;font-size:15px;font-weight:600;color:var(--mut);margin:22px 0 10px}.dh::first-letter{text-transform:uppercase}
+.dh.td{color:var(--ac2)}
+.hr{font-family:var(--hd);font-size:22px;font-weight:600;color:#a9c2ff;flex:0 0 72px}
+.empty{padding:40px 20px;text-align:center;color:var(--mut);background:var(--s1);border:1px dashed var(--ln);border-radius:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:18px;cursor:pointer;display:grid;gap:12px}
+.card:hover{border-color:#5b8cff88}
+.card h3{font-size:20px}
+.prog{height:6px;border-radius:9px;background:#0c0f14;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps button{min-height:34px;font-size:13px;padding:0 10px;border-radius:99px;color:var(--mut)}
+.steps button.ok{background:#3ccf9122;border-color:#3ccf9166;color:#8ff0c2}
+.reason{font-size:14px;color:var(--mut);border-left:2px solid var(--ac2);padding-left:10px}
+.wkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.wkbar h2{font-size:20px;margin-right:auto}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.day{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px;min-height:150px;display:grid;align-content:start;gap:8px}
+.day.today{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 0 30px #5b8cff33}
+.day h3{font-family:Inter,sans-serif;font-size:14px;font-weight:600;text-transform:capitalize;color:var(--mut)}
+.day.today h3{color:var(--ink)}
+.rdv{text-align:left;background:#5b8cff1c;border:1px solid #5b8cff44;border-radius:10px;padding:8px 10px;min-height:0;font-size:14px;display:grid;gap:2px}
+.rdv b{color:#a9c2ff;font-size:13px}.rdv small{color:var(--mut);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;align-items:start}
+.box{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:20px;display:grid;gap:14px}
+.box h2{font-size:22px}
+.team{display:grid;gap:8px}
+.mem{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#0c0f14;border:1px solid #222a37}
+.mem b{flex:1 1 140px}.mem select{width:auto;min-height:38px;font-size:14px}
+.mem small{color:var(--mut);font-size:13px}
+.msg{font-size:14px;color:var(--ac2);margin:0;min-height:1.2em}
+.prev{font-size:14px;color:var(--mut)}
+.prev span{display:inline-block;margin:3px 4px 0 0;padding:2px 8px;border-radius:8px;background:var(--s2)}
+.prev span.k{background:#3ccf9122;color:#8ff0c2}
+#fiche .ov,#dlg .ov{position:fixed;inset:0;background:#05070acc;z-index:10}
+.panel.in{animation:sl .2s ease-out}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--s1);border-left:1px solid var(--ln);z-index:11;overflow:auto;padding:24px;display:grid;gap:20px;align-content:start;box-shadow:-30px 0 80px #000a}
+@keyframes sl{from{transform:translateX(30px);opacity:0}}
+.panel header{display:flex;gap:12px;align-items:start;justify-content:space-between}
+.panel h2{font-size:30px;margin-bottom:8px}
+.x{min-height:44px;width:44px;padding:0;font-size:22px;flex:none}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin:0}
+.info div{background:#0c0f14;border:1px solid #222a37;border-radius:12px;padding:10px 12px}
+.info dt{font-size:13px;color:var(--mut)}.info dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.panel h3{font-size:18px;margin-bottom:10px}
+.chk{display:grid;gap:8px}
+.chk label{display:flex;align-items:center;gap:12px;font-size:16px;color:var(--ink);background:#0c0f14;border:1px solid #222a37;border-radius:12px;padding:10px 14px;min-height:48px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--ok);flex:none}
+.chk label.on{border-color:#3ccf9166;background:#3ccf9112}
+#cf{display:grid;gap:10px}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hist li{background:#0c0f14;border:1px solid #222a37;border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}
+.hist li.e{background:none;border-style:dashed;font-size:14px;color:var(--mut)}
+.hist .m{font-size:13px;color:var(--mut);margin-bottom:2px}.hist .m b{color:var(--ac2);font-weight:600}
+.dbox{position:fixed;z-index:21;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:24px;display:grid;gap:14px;box-shadow:0 30px 80px #000c}
+#dlg .ov{z-index:20}
+.dbox .acts{justify-content:end}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:13px;color:var(--mut);margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;background:var(--s2);border:1px solid var(--ln);border-radius:12px;padding:12px 18px;box-shadow:0 10px 40px #000a;max-width:calc(100% - 32px)}
+.toast.bad{border-color:#ff8a8a;color:#ffb3b3}
+.load{padding:40px;text-align:center;color:var(--mut)}
+</style>
+<div id="root"><div class="load">Chargement…</div></div>
+<div id="fiche"></div>
+<div id="dlg"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.js"></script>
+<script>
+{
+const SB_URL='https://gpqaazbjdddcyphuodxj.supabase.co',SB_KEY='sb_publishable_fi3KmxY6HhkRpeqWueYZLg_8A5XQCva',DOM='@braha55.app';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const ft=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' à '+pad(d.getHours())+'h'+pad(d.getMinutes())};
+const fd=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const eur=n=>Number(n||0).toLocaleString('fr-FR')+' €';
+const ROLE={admin:'Admin',chef:'Chef de plateau',tp:'Télépro'};
+const STEPS=[['mail','Mail envoyé'],['compte','Compte vérifié'],['passe','Passe faite'],['depot','Premier dépôt effectué']];
+const NAV={tp:['leads','proc','agenda'],chef:['leads','proc','agenda','equipe'],admin:['leads','proc','agenda','equipe','import']};
+const NL={leads:'Leads',proc:'En procédure',agenda:'Agenda',equipe:'Équipe',import:'Importer'};
+let S={users:[],leads:[],rdvs:[]},me=null,view='leads',filt='',q='',openId=null,EV=[],imp=null,busy=false;
+const U=id=>S.users.find(u=>u.id===id);
+const L=id=>S.leads.find(l=>l.id===id);
+const canSee=l=>me.role==='admin'||l.owner===me.id||(me.role==='chef'&&U(l.owner)?.chef===me.id);
+const tps=()=>S.users.filter(u=>u.role==='tp'&&(me.role==='admin'||u.chef===me.id));
+const nm=l=>((l.prenom||'')+' '+(l.nom||'')).trim()||'Sans nom';
+const done=l=>STEPS.filter(s=>l.steps?.[s[0]]).length;
+function toast(t,bad){const el=$('#toast');el.innerHTML=`<div class="toast ${bad?'bad':''}">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>el.innerHTML='',bad?6000:3000)}
+const fail=e=>{toast((e&&e.message)||'Erreur, réessaie.',true);return true};
+async function load(){
+  const [a,b,c]=await Promise.all([sb.from('profiles').select('*').order('name'),sb.from('leads').select('*').limit(10000),sb.from('rdvs').select('*').limit(5000)]);
+  const e=a.error||b.error||c.error;if(e){fail(e);return}
+  S={users:a.data,leads:b.data,rdvs:c.data};me=U(me.id)||me;
+}
+async function logEv(l,kind,body){const {error}=await sb.from('events').insert({lead:l.id,kind,body,by:me.id});if(error)fail(error)}
+async function upd(l,patch){const {error}=await sb.from('leads').update(patch).eq('id',l.id);if(error){fail(error);return false}Object.assign(l,patch);return true}
+
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(session){const {data}=await sb.from('profiles').select('*').eq('id',session.user.id).single();if(data){me=data;await load();render();return}await sb.auth.signOut()}
+  const {data:ns}=await sb.rpc('needs_setup');me=null;render(!!ns);
+}
+function render(setup){
+  $('#fiche').innerHTML='';$('#dlg').innerHTML='';
+  if(!me){$('#root').innerHTML=`<div class="login"><div class="lcard">
+    <div class="logo"><i></i>BRAHA55</div>
+    ${setup?`<h1>Bienvenue</h1><p class="mut" style="margin:0 0 20px">Crée ton compte admin. Tu pourras ensuite créer les accès de ton équipe.</p>
+    <form id="sf"><label>Ton nom<input id="sn" required></label><label>Identifiant<input id="lu" required autocomplete="username"></label>
+    <label>Mot de passe<input id="lp" type="password" required minlength="6" autocomplete="new-password"></label><label>Confirme le mot de passe<input id="lp2" type="password" required autocomplete="new-password"></label>
+    <p class="err" id="le"></p><button class="pri">Créer mon compte admin</button></form>`
+    :`<h1>Connexion</h1><p class="mut" style="margin:0 0 20px">Entre ton identifiant et ton mot de passe.</p>
+    <form id="lf"><label>Identifiant<input id="lu" required autocomplete="username" autocapitalize="none"></label>
+    <label>Mot de passe<input id="lp" type="password" required autocomplete="current-password"></label>
+    <p class="err" id="le"></p><button class="pri">Se connecter</button></form>`}</div></div>`;return}
+  $('#root').innerHTML=`<div class="app"><aside><div class="logo"><i></i>BRAHA55</div>
+    <nav>${NAV[me.role].map(v=>`<button data-a="nav" data-v="${v}" class="${v===view?'on':''}">${NL[v]}</button>`).join('')}</nav>
+    <div class="who"><div><b>${esc(me.name)}</b><div class="mut">${ROLE[me.role]}</div></div><button data-a="out">Déconnexion</button></div></aside>
+    <main id="main"></main></div>`;
+  renderMain();
+}
+function ownerSel(){if(me.role==='tp')return'';return`<select id="of" aria-label="Filtrer par télépro"><option value="">Tous les télépros</option>${tps().map(u=>`<option value="${u.id}" ${filt===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`}
+function renderMain(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const m=$('#main');if(!m)return;
+  if(view==='leads'||view==='proc'){
+    const n=S.leads.filter(l=>canSee(l)&&l.status===(view==='leads'?'lead':'proc')&&(!filt||l.owner===filt)).length;
+    m.innerHTML=`<div class="vh"><h1>${view==='leads'?'Mes leads':'Clients en procédure'}</h1></div>
+      <p class="cnt">${n} ${view==='leads'?'lead'+(n>1?'s':'')+' à appeler':'client'+(n>1?'s':'')+' en cours'}</p>
+      <div class="bar" style="max-width:820px"><input id="q" type="search" placeholder="Rechercher un client…" value="${esc(q)}">${ownerSel()}</div><div id="list"></div>`;
+    fillList();
+  }else if(view==='agenda')m.innerHTML=agenda();
+  else if(view==='equipe')m.innerHTML=equipe();
+  else if(view==='import')m.innerHTML=importV();
+}
+function fillList(){
+  const el=$('#list');if(!el)return;const boss=me.role!=='tp';const s=q.toLowerCase();
+  const ls=S.leads.filter(l=>canSee(l)&&l.status===(view==='leads'?'lead':'proc')&&(!filt||l.owner===filt)&&(!s||[l.nom,l.prenom,l.email,l.tel,...Object.values(l.extra||{})].join(' ').toLowerCase().includes(s)));
+  if(!ls.length){el.innerHTML=`<div class="empty" style="max-width:820px">${q?'Aucun résultat pour cette recherche.':view==='leads'?'Aucun lead pour le moment.':'Aucun client en procédure pour le moment.'}</div>`;return}
+  ls.sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
+  const shown=ls.slice(0,300);
+  el.innerHTML=`<div class="list">${shown.map(l=>{const n=done(l);
+    return`<button class="it" data-a="open" data-id="${l.id}"><span class="n"><b>${esc(nm(l))}</b><span>${esc(l.tel)}</span></span>
+    ${view==='proc'?`<span class="pc"><span>${n===4?'Terminé':n+(n>1?' étapes':' étape')+' sur 4'}</span><span class="prog"><i style="width:${n*25}%"></i></span></span>`:''}
+    ${boss?`<span class="o">${esc(U(l.owner)?.name)}</span>`:''}<span class="go" aria-hidden="true">›</span></button>`}).join('')}</div>
+    ${ls.length>300?`<p class="note" style="margin-top:12px">${ls.length-300} autres fiches : utilise la recherche pour les trouver.</p>`:''}`;
+}
+function agenda(){
+  const t=new Date(),today=ds(t);const tm=new Date(t);tm.setDate(t.getDate()+1);const tomo=ds(tm);
+  const rd=S.rdvs.filter(r=>{const l=L(r.lead);return l&&canSee(l)&&(!filt||r.owner===filt)&&r.day>=today}).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
+  const days=[...new Set(rd.map(r=>r.day))];
+  const lab=k=>k===today?'Aujourd\'hui':k===tomo?'Demain':new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const nt=rd.filter(r=>r.day===today).length;
+  return`<div class="vh"><h1>Agenda</h1></div><p class="cnt">${nt} RDV aujourd'hui · ${rd.length} à venir</p>
+  ${me.role!=='tp'?`<div class="bar" style="max-width:820px">${ownerSel()}</div>`:''}
+  ${days.length?days.map(k=>`<h2 class="dh ${k===today?'td':''}">${lab(k)}</h2><div class="list">${rd.filter(r=>r.day===k).map(r=>{const l=L(r.lead);
+    return`<button class="it" data-a="open" data-id="${l.id}"><span class="hr">${esc(r.time.replace(':','h'))}</span><span class="n"><b>${esc(nm(l))}</b><span>${esc(r.note||l.tel)}</span></span>${me.role!=='tp'?`<span class="o">${esc(U(r.owner)?.name)}</span>`:''}<span class="go" aria-hidden="true">›</span></button>`}).join('')}</div>`).join(''):'<div class="empty" style="max-width:820px">Aucun RDV prévu.</div>'}
+  <p class="note" style="margin-top:16px">Pour poser un RDV : ouvre la fiche du client, puis « Poser un RDV ».</p>`;
+}
+function stat(u){const ls=S.leads.filter(l=>l.owner===u.id);return`${ls.filter(l=>l.status==='lead').length} leads · ${ls.filter(l=>l.status==='proc').length} en procédure`}
+function equipe(){
+  const chefs=S.users.filter(u=>u.role==='chef'&&(me.role==='admin'||u.id===me.id));
+  const adm=me.role==='admin';
+  const row=u=>`<div class="mem"><b>${esc(u.name)}</b><small>${esc(u.login)}${u.role==='tp'?' · '+stat(u):''}</small>${adm&&u.role==='tp'?`<select data-chef="${u.id}" aria-label="Chef de plateau de ${esc(u.name)}"><option value="">Sans chef</option>${S.users.filter(c=>c.role==='chef').map(c=>`<option value="${c.id}" ${u.chef===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}${adm?`<button data-a="pw" data-id="${u.id}" style="min-height:38px;font-size:14px">Mot de passe</button>`:''}</div>`;
+  const teams=chefs.map(c=>{const t=S.users.filter(u=>u.role==='tp'&&u.chef===c.id);return`<div class="box"><h2>${esc(c.name)}</h2><span class="mut" style="font-size:14px;margin-top:-8px">Chef de plateau · ${t.length} télépro${t.length>1?'s':''}</span>${adm?row(c):''}<div class="team">${t.map(row).join('')||'<span class="note">Aucun télépro dans cette équipe.</span>'}</div></div>`}).join('');
+  if(!adm)return`<div class="vh"><h1>Mon équipe</h1></div><div class="grid2">${teams||'<div class="empty">Aucun télépro pour le moment.</div>'}</div>`;
+  const free=S.users.filter(u=>u.role==='tp'&&!u.chef);
+  return`<div class="vh"><h1>Équipe</h1></div><div class="grid2">
+  <form class="box" id="uf"><h2>Créer un accès</h2>
+    <label>Nom affiché<input id="un" required></label>
+    <div class="row2"><label>Identifiant<input id="ul" required autocomplete="off" autocapitalize="none"></label><label>Mot de passe<input id="up" required minlength="6" autocomplete="new-password"></label></div>
+    <div class="row2"><label>Rôle<select id="ur"><option value="tp">Télépro</option><option value="chef">Chef de plateau</option></select></label>
+    <label>Chef de plateau<select id="uc"><option value="">Aucun</option>${S.users.filter(c=>c.role==='chef').map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label></div>
+    <p class="note">Identifiant : lettres, chiffres, point, tiret. Mot de passe : 6 caractères minimum.</p>
+    <p class="msg" id="um"></p><button class="pri">Créer l'accès</button></form>
+  ${teams}
+  ${free.length?`<div class="box"><h2>Télépros sans chef</h2><div class="team">${free.map(row).join('')}</div></div>`:''}</div>`;
+}
+function importV(){
+  return`<div class="vh"><h1>Importer des leads</h1></div><div class="grid2"><form class="box" id="imf">
+  <h2>1. Le fichier</h2><p class="note">Dans Google Sheets : sélectionne les lignes avec l'en-tête, copie et colle ci-dessous. Ou importe un fichier .csv (Fichier › Télécharger › CSV).</p>
+  <label>Fichier CSV<input type="file" id="ifile" accept=".csv,.tsv,.txt"></label>
+  <label>Ou colle les lignes ici<textarea id="itxt" placeholder="Nom	Prénom	Email	Téléphone	Plateforme	Montant"></textarea></label>
+  <div class="prev" id="iprev"></div>
+  <h2>2. Le télépro</h2><label>Attribuer à<select id="itp">${S.users.filter(u=>u.role==='tp').map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
+  <p class="msg" id="imsg"></p><button class="pri" id="ibtn">Importer les leads</button></form>
+  <div class="box"><h2>Comment ça marche</h2><p style="margin:0">La première ligne doit contenir les titres des colonnes. Le CRM reconnaît automatiquement <b>Nom</b>, <b>Prénom</b>, <b>Email</b> et <b>Téléphone</b>. Toutes les autres colonnes (plateforme, montant…) sont ajoutées telles quelles sur chaque fiche client.</p></div></div>`;
+}
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const MAP={nom:['nom','name','last name','lastname','nom de famille'],prenom:['prenom','first name','firstname'],email:['email','mail','e-mail','adresse mail','adresse email','courriel'],tel:['telephone','tel','phone','mobile','portable','numero','numero de telephone','tel.']};
+const fkey=h=>{const n=norm(h);for(const k in MAP)if(MAP[k].includes(n))return k;return null};
+function parse(txt){
+  const first=txt.split(/\r?\n/)[0]||'';const d=['\t',';',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],f='',qt=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(qt){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else qt=false}else f+=c}
+    else if(c==='"')qt=true;else if(c===d){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function preview(){
+  const t=$('#itxt').value;const rs=parse(t);const p=$('#iprev');
+  if(rs.length<2){imp=null;p.innerHTML=t.trim()?'Il faut au moins une ligne de titres et une ligne de lead.':'';return}
+  const h=rs[0].map(x=>x.trim());imp={h,rows:rs.slice(1)};
+  p.innerHTML=`<b style="color:var(--ink)">${imp.rows.length} lead${imp.rows.length>1?'s':''} détecté${imp.rows.length>1?'s':''}.</b> Colonnes : ${h.map(x=>`<span class="${fkey(x)?'k':''}">${esc(x||'(vide)')}</span>`).join('')}`;
+}
+async function openF(id){openId=id;EV=[];renderF(1);await loadEv()}
+async function loadEv(){const id=openId;const {data,error}=await sb.from('events').select('*').eq('lead',id).order('at',{ascending:false});if(error){fail(error);return}if(openId===id){EV=data;renderF()}}
+function renderF(an){
+  const l=L(openId);if(!l){$('#fiche').innerHTML='';return}
+  const rs=S.rdvs.filter(r=>r.lead===l.id).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
+  const keep=$('#ct')?.value||'';
+  $('#fiche').innerHTML=`<div class="ov" data-a="closeF"></div><section class="panel ${an?'in':''}" role="dialog" aria-label="Fiche client">
+  <header><div><h2>${esc(nm(l))}</h2><span class="tag ${l.status==='proc'?'pr':''}">${l.status==='proc'?'En procédure · '+done(l)+'/4':'Lead'}</span> <span class="mut" style="font-size:14px">Télépro : ${esc(U(l.owner)?.name)}</span></div><button class="x" data-a="closeF" aria-label="Fermer">×</button></header>
+  <dl class="info"><div><dt>Téléphone</dt><dd>${esc(l.tel)||'—'}</dd></div><div><dt>Email</dt><dd>${esc(l.email)||'—'}</dd></div>
+  ${Object.entries(l.extra||{}).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)||'—'}</dd></div>`).join('')}</dl>
+  <div class="acts">${l.status==='lead'?'<button class="pri" data-a="proc">Passer en procédure</button>':''}<button data-a="rdv">Poser un RDV</button></div>
+  ${l.status==='proc'?`<div><h3>Étapes</h3>${l.reason?`<div class="reason" style="margin-bottom:12px">Raison de la bascule : ${esc(l.reason)}</div>`:''}
+    <div class="chk">${STEPS.map(s=>`<label class="${l.steps?.[s[0]]?'on':''}"><input type="checkbox" data-s="${s[0]}" ${l.steps?.[s[0]]?'checked':''}>${s[1]}</label>`).join('')}</div>
+    ${l.steps?.depot?`<label style="margin-top:10px">Montant du premier dépôt (€)<input id="dep" type="number" min="0" step="1" inputmode="numeric" value="${+l.depot||''}" placeholder="Ex. 500"></label>`:''}</div>`:''}
+  ${rs.length?`<div><h3>Rendez-vous</h3><div class="team">${rs.map(r=>`<div class="mem"><b>${fd(r.day)} à ${esc(r.time)}</b><small>${esc(r.note)}</small></div>`).join('')}</div></div>`:''}
+  <div><h3>Commentaires et historique</h3><form id="cf"><textarea id="ct" placeholder="Ajouter un commentaire…" required>${esc(keep)}</textarea><button class="pri">Ajouter le commentaire</button></form>
+  <ol class="hist" style="margin-top:14px">${EV.map(h=>`<li class="${h.kind}"><div class="m"><b>${esc(U(h.by)?.name||'—')}</b> · ${ft(h.at)}</div>${esc(h.body)}</li>`).join('')||'<li class="e">Chargement de l\'historique…</li>'}</ol></div></section>`;
+}
+function dlg(title,body,ok,label){
+  $('#dlg').innerHTML=`<div class="ov" data-a="dlgX"></div><form class="dbox" id="df" role="dialog" aria-label="${esc(title)}"><h2 style="font-size:22px">${esc(title)}</h2>${body}<p class="err" id="de"></p><div class="acts"><button type="button" data-a="dlgX">Annuler</button><button class="pri">${label||'Valider'}</button></div></form>`;
+  dlg.ok=ok;const f=$('#df input,#df textarea');if(f)f.focus();
+}
+const after=async()=>{renderMain();if(openId){renderF();await loadEv()}};
+async function toggle(l,s){const st={...(l.steps||{})};st[s]=!st[s];if(await upd(l,{steps:st})){await logEv(l,'e',(st[s]?'Étape validée : ':'Étape décochée : ')+STEPS.find(x=>x[0]===s)[1]);after()}}
+async function nav(v){view=v;q='';openId=null;$('#fiche').innerHTML='';renderMain();await load();renderMain()}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='out'){await sb.auth.signOut();me=null;openId=null;boot()}
+  else if(a==='nav')nav(b.dataset.v);
+  else if(a==='open')openF(b.dataset.id);
+  else if(a==='closeF'){openId=null;$('#fiche').innerHTML=''}
+  else if(a==='dlgX')$('#dlg').innerHTML='';
+  else if(a==='proc'){const l=L(openId);dlg('Passer en procédure','<label>Raison de la bascule<textarea id="dr" required placeholder="Ex. Mail envoyé, client intéressé"></textarea></label>',async()=>{const r=$('#dr').value.trim();if(!r)return false;if(!await upd(l,{status:'proc',reason:r}))return false;await logEv(l,'e','Passé en procédure — raison : '+r);after()},'Passer en procédure')}
+  else if(a==='rdv'){const l=L(openId);const n=new Date();n.setHours(n.getHours()+1,0);
+    dlg('Poser un RDV avec '+nm(l),`<div class="row2"><label>Date<input id="rd" type="date" required value="${ds(n)}"></label><label>Heure<input id="rh" type="time" required value="${pad(n.getHours())}:00"></label></div><label>Note (facultatif)<input id="rn" placeholder="Ex. Rappel pour vérification du compte"></label>`,async()=>{
+      const d=$('#rd').value,h=$('#rh').value,no=$('#rn').value.trim();if(!d||!h)return false;
+      const {data,error}=await sb.from('rdvs').insert({lead:l.id,owner:l.owner,day:d,time:h,note:no,by:me.id}).select().single();if(error){fail(error);return false}
+      S.rdvs.push(data);await logEv(l,'e','RDV posé le '+fd(d)+' à '+h+(no?' — '+no:''));after()},'Poser le RDV')}
+  else if(a==='pw'){const u=U(b.dataset.id);dlg('Nouveau mot de passe pour '+u.name,'<label>Nouveau mot de passe<input id="np" required minlength="6" autocomplete="new-password"></label>',async()=>{
+      const {error}=await sb.rpc('admin_set_password',{p_id:u.id,p_pw:$('#np').value});if(error){$('#de').textContent=error.message;return false}toast('Mot de passe modifié pour '+u.name)},'Enregistrer')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').innerHTML)$('#dlg').innerHTML='';else if(openId){openId=null;$('#fiche').innerHTML=''}}});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const id=e.target.id;if(busy)return;busy=true;const btn=e.target.querySelector('button.pri');if(btn)btn.disabled=true;
+  try{
+  if(id==='lf'){const {data,error}=await sb.auth.signInWithPassword({email:$('#lu').value.trim().toLowerCase()+DOM,password:$('#lp').value});
+    if(error){$('#le').textContent='Identifiant ou mot de passe incorrect.';return}
+    const p=await sb.from('profiles').select('*').eq('id',data.user.id).single();if(p.error){$('#le').textContent='Compte introuvable.';await sb.auth.signOut();return}
+    me=p.data;view='leads';filt='';q='';await load();render()}
+  else if(id==='sf'){if($('#lp').value!==$('#lp2').value){$('#le').textContent='Les deux mots de passe ne sont pas identiques.';return}
+    const lg=$('#lu').value.trim().toLowerCase();const {error}=await sb.rpc('setup_first_admin',{p_login:lg,p_pw:$('#lp').value,p_name:$('#sn').value.trim()});
+    if(error){$('#le').textContent=error.message;return}
+    const r=await sb.auth.signInWithPassword({email:lg+DOM,password:$('#lp').value});if(r.error){$('#le').textContent=r.error.message;return}
+    me={id:r.data.user.id};await load();render()}
+  else if(id==='cf'){const t=$('#ct').value.trim();if(!t)return;$('#ct').value='';await logEv(L(openId),'c',t);await loadEv();L(openId).updated_at=new Date().toISOString()}
+  else if(id==='df'){if(await dlg.ok()!==false)$('#dlg').innerHTML=''}
+  else if(id==='uf'){const r=$('#ur').value,lg=$('#ul').value.trim().toLowerCase();
+    const {error}=await sb.rpc('admin_create_user',{p_login:lg,p_pw:$('#up').value,p_name:$('#un').value.trim(),p_role:r,p_chef:r==='tp'&&$('#uc').value?$('#uc').value:null});
+    if(error){$('#um').textContent=error.message;return}await load();renderMain();$('#um').textContent='Accès créé. Identifiant : '+lg}
+  else if(id==='imf'){preview();if(!imp){$('#imsg').textContent='Rien à importer.';return}
+    const tp=$('#itp').value;if(!tp){$('#imsg').textContent='Crée d\'abord un compte télépro dans Équipe.';return}
+    const keys=imp.h.map(fkey);const rows=imp.rows.map(r=>{const l={owner:tp,nom:'',prenom:'',email:'',tel:'',extra:{}};
+      imp.h.forEach((h,i)=>{const v=(r[i]||'').trim();if(keys[i])l[keys[i]]=v;else if(h)l.extra[h]=v});return l});
+    let n=0;for(let i=0;i<rows.length;i+=500){
+      const {data,error}=await sb.from('leads').insert(rows.slice(i,i+500)).select('id');if(error){fail(error);break}
+      await sb.from('events').insert(data.map(x=>({lead:x.id,kind:'e',body:'Lead importé et attribué à '+U(tp).name,by:me.id})));
+      n+=data.length;$('#imsg').textContent=n+' / '+rows.length+' importés…'}
+    $('#itxt').value='';$('#ifile').value='';imp=null;$('#iprev').innerHTML='';await load();$('#imsg').textContent=n+' lead'+(n>1?'s':'')+' attribué'+(n>1?'s':'')+' à '+U(tp).name}
+  }catch(err){fail(err)}finally{busy=false;if(btn)btn.disabled=false}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;fillList()}else if(e.target.id==='itxt')preview()});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='of'){filt=t.value;renderMain()}
+  else if(t.dataset.s&&t.type==='checkbox')toggle(L(openId),t.dataset.s);
+  else if(t.id==='dep'){const l=L(openId);const v=+t.value||0;if(await upd(l,{depot:v})){await logEv(l,'e','Montant du premier dépôt : '+eur(v));after()}}
+  else if(t.dataset.chef){const {error}=await sb.from('profiles').update({chef:t.value||null}).eq('id',t.dataset.chef);if(error)fail(error);else{U(t.dataset.chef).chef=t.value||null;toast('Équipe mise à jour')}}
+  else if(t.id==='ifile'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{$('#itxt').value=fr.result;preview()};fr.readAsText(t.files[0])}
+});
+setInterval(async()=>{if(me&&!$('#dlg').innerHTML&&!busy&&document.visibilityState==='visible'&&!document.activeElement?.matches('input,textarea,select')){await load();renderMain();if(openId){renderF();loadEv()}}},60000);
+boot().catch(fail);
+}
+</script>
+</body>
+</html>
