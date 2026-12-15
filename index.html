@@ -137,6 +137,9 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#5b8cff12}
 .drop b{font-size:18px}.drop span{color:var(--mut);font-size:14px}
 .drop:hover,.drop.on{border-color:var(--ac);background:#5b8cff14}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+button.red{background:#ff5d5d1a;border-color:#ff5d5d66;color:#ffb0b0;font-weight:600}
+button.red:hover{background:#ff5d5d33;border-color:#ff7a7a}
+.tag.red{background:#ff5d5d22;color:#ffb0b0;border-color:#ff5d5d55;font-style:normal;font-weight:500;vertical-align:middle}
 .load{padding:40px;text-align:center;color:var(--mut)}
 </style>
 <div id="root"><div class="load">Chargement…</div></div>
@@ -157,8 +160,10 @@ const fd=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const eur=n=>Number(n||0).toLocaleString('fr-FR')+' €';
 const ROLE={admin:'Admin',chef:'Chef de plateau',tp:'Télépro'};
 const STEPS=[['mail','Mail envoyé'],['compte','Compte vérifié'],['passe','Passe faite'],['depot','Premier dépôt effectué']];
-const NAV={tp:['leads','proc','agenda'],chef:['leads','proc','agenda','equipe'],admin:['leads','proc','agenda','equipe','import']};
-const NL={leads:'Leads',proc:'En procédure',agenda:'Agenda',equipe:'Équipe',import:'Importer'};
+const NAV={tp:['leads','proc','perdus','agenda'],chef:['leads','proc','perdus','agenda','equipe'],admin:['leads','proc','perdus','agenda','equipe','import']};
+const ST={leads:'lead',proc:'proc',perdus:'perdu'};
+const fdt=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const NL={leads:'Leads',proc:'En procédure',perdus:'Perdus',agenda:'Agenda',equipe:'Équipe',import:'Importer'};
 let S={users:[],leads:[],rdvs:[]},me=null,view='leads',filt='',q='',openId=null,EV=[],imp=null,busy=false;
 const U=id=>S.users.find(u=>u.id===id);
 const L=id=>S.leads.find(l=>l.id===id);
@@ -203,10 +208,10 @@ function ownerSel(){if(me.role==='tp')return'';return`<select id="of" aria-label
 function renderMain(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#main');if(!m)return;
-  if(view==='leads'||view==='proc'){
-    const n=S.leads.filter(l=>canSee(l)&&l.status===(view==='leads'?'lead':'proc')&&(!filt||l.owner===filt)).length;
-    m.innerHTML=`<div class="vh"><h1>${view==='leads'?'Mes leads':'Clients en procédure'}</h1></div>
-      <p class="cnt">${n} ${view==='leads'?'lead'+(n>1?'s':'')+' à appeler':'client'+(n>1?'s':'')+' en cours'}</p>
+  if(ST[view]){
+    const n=S.leads.filter(l=>canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)).length;
+    m.innerHTML=`<div class="vh"><h1>${{leads:'Mes leads',proc:'Clients en procédure',perdus:'Leads perdus'}[view]}</h1></div>
+      <p class="cnt">${n} ${view==='leads'?'lead'+(n>1?'s':'')+' à appeler':view==='proc'?'client'+(n>1?'s':'')+' en cours':'lead'+(n>1?'s':'')+' pas intéressé'+(n>1?'s':'')}</p>
       <div class="bar" style="max-width:820px"><input id="q" type="search" placeholder="Rechercher un client…" value="${esc(q)}">${ownerSel()}</div><div id="list"></div>`;
     fillList();
   }else if(view==='agenda')m.innerHTML=agenda();
@@ -215,12 +220,12 @@ function renderMain(){
 }
 function fillList(){
   const el=$('#list');if(!el)return;const boss=me.role!=='tp';const s=q.toLowerCase();
-  const ls=S.leads.filter(l=>canSee(l)&&l.status===(view==='leads'?'lead':'proc')&&(!filt||l.owner===filt)&&(!s||[l.nom,l.prenom,l.email,l.tel,...Object.values(l.extra||{})].join(' ').toLowerCase().includes(s)));
-  if(!ls.length){el.innerHTML=`<div class="empty" style="max-width:820px">${q?'Aucun résultat pour cette recherche.':view==='leads'?'Aucun lead pour le moment.':'Aucun client en procédure pour le moment.'}</div>`;return}
-  ls.sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
+  const ls=S.leads.filter(l=>canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)&&(!s||[l.nom,l.prenom,l.email,l.tel,...Object.values(l.extra||{})].join(' ').toLowerCase().includes(s)));
+  if(!ls.length){el.innerHTML=`<div class="empty" style="max-width:820px">${q?'Aucun résultat pour cette recherche.':view==='leads'?'Aucun lead pour le moment.':view==='proc'?'Aucun client en procédure pour le moment.':'Aucun lead perdu.'}</div>`;return}
+  ls.sort((a,b)=>view==='leads'?b.created_at.localeCompare(a.created_at):b.updated_at.localeCompare(a.updated_at));
   const shown=ls.slice(0,300);
   el.innerHTML=`<div class="list">${shown.map(l=>{const n=done(l);
-    return`<button class="it" data-a="open" data-id="${l.id}"><span class="n"><b>${esc(nm(l))}</b><span>${esc(l.tel)}</span></span>
+    return`<button class="it" data-a="open" data-id="${l.id}"><span class="n"><b>${esc(nm(l))}${l.nrp?` <i class="tag red">NRP ×${l.nrp}</i>`:''}</b><span>${esc(l.tel)} · Ajouté le ${fdt(l.created_at)}</span></span>
     ${view==='proc'?`<span class="pc"><span>${n===4?'Terminé':n+(n>1?' étapes':' étape')+' sur 4'}</span><span class="prog"><i style="width:${n*25}%"></i></span></span>`:''}
     ${boss?`<span class="o">${esc(U(l.owner)?.name)}</span>`:''}<span class="go" aria-hidden="true">›</span></button>`}).join('')}</div>
     ${ls.length>300?`<p class="note" style="margin-top:12px">${ls.length-300} autres fiches : utilise la recherche pour les trouver.</p>`:''}`;
@@ -353,10 +358,11 @@ function renderF(an){
   const rs=S.rdvs.filter(r=>r.lead===l.id).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
   const keep=$('#ct')?.value||'';
   $('#fiche').innerHTML=`<div class="ov" data-a="closeF"></div><section class="panel ${an?'in':''}" role="dialog" aria-label="Fiche client">
-  <header><div><h2>${esc(nm(l))}</h2><span class="tag ${l.status==='proc'?'pr':''}">${l.status==='proc'?'En procédure · '+done(l)+'/4':'Lead'}</span> <span class="mut" style="font-size:14px">Télépro : ${esc(U(l.owner)?.name)}</span></div><button class="x" data-a="closeF" aria-label="Fermer">×</button></header>
+  <header><div><h2>${esc(nm(l))}</h2><span class="tag ${l.status==='proc'?'pr':l.status==='perdu'?'red':''}">${l.status==='proc'?'En procédure · '+done(l)+'/4':l.status==='perdu'?'Pas intéressé':'Lead'}</span>${l.nrp?` <span class="tag red">NRP ×${l.nrp}</span>`:''} <span class="mut" style="font-size:14px">Télépro : ${esc(U(l.owner)?.name)}</span></div><button class="x" data-a="closeF" aria-label="Fermer">×</button></header>
   <dl class="info"><div><dt>Téléphone</dt><dd>${esc(l.tel)||'—'}</dd></div><div><dt>Email</dt><dd>${esc(l.email)||'—'}</dd></div>
   ${Object.entries(l.extra||{}).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)||'—'}</dd></div>`).join('')}</dl>
-  <div class="acts">${l.status==='lead'?'<button class="pri" data-a="proc">Passer en procédure</button>':''}<button data-a="rdv">Poser un RDV</button></div>
+  <div class="acts">${l.status==='lead'?'<button class="pri" data-a="proc">Passer en procédure</button>':''}${l.status==='perdu'?'<button class="pri" data-a="back">Remettre en lead</button>':''}<button data-a="rdv">Poser un RDV</button></div>
+  ${l.status!=='perdu'?`<div class="acts"><button class="red" data-a="nrp">NRP${l.nrp?' · '+l.nrp+' déjà':''}</button><button class="red" data-a="lost">Pas intéressé</button></div>`:''}
   ${l.status==='proc'?`<div><h3>Étapes</h3>${l.reason?`<div class="reason" style="margin-bottom:12px">Raison de la bascule : ${esc(l.reason)}</div>`:''}
     <div class="chk">${STEPS.map(s=>`<label class="${l.steps?.[s[0]]?'on':''}"><input type="checkbox" data-s="${s[0]}" ${l.steps?.[s[0]]?'checked':''}>${s[1]}</label>`).join('')}</div>
     ${l.steps?.depot?`<label style="margin-top:10px">Montant du premier dépôt (€)<input id="dep" type="number" min="0" step="1" inputmode="numeric" value="${+l.depot||''}" placeholder="Ex. 500"></label>`:''}</div>`:''}
@@ -379,6 +385,9 @@ document.addEventListener('click',async e=>{
   else if(a==='open')openF(b.dataset.id);
   else if(a==='closeF'){openId=null;$('#fiche').innerHTML=''}
   else if(a==='dlgX')$('#dlg').innerHTML='';
+  else if(a==='nrp'){const l=L(openId);const n=(l.nrp||0)+1;if(await upd(l,{nrp:n})){await logEv(l,'e','NRP — tentative '+n);toast('NRP noté ('+n+')');after()}}
+  else if(a==='lost'){const l=L(openId);dlg('Pas intéressé','<p class="mut" style="margin:0">'+esc(nm(l))+' passera dans l\'onglet « Perdus ».</p><label>Commentaire (facultatif)<textarea id="lr" placeholder="Ex. A déjà un conseiller"></textarea></label>',async()=>{const r=$('#lr').value.trim();if(!await upd(l,{status:'perdu'}))return false;await logEv(l,'e','Pas intéressé'+(r?' — '+r:''));openId=null;$('#fiche').innerHTML='';renderMain();toast(nm(l)+' déplacé dans Perdus')},'Confirmer')}
+  else if(a==='back'){const l=L(openId);if(await upd(l,{status:'lead'})){await logEv(l,'e','Remis en lead');after()}}
   else if(a==='proc'){const l=L(openId);dlg('Passer en procédure','<label>Raison de la bascule<textarea id="dr" required placeholder="Ex. Mail envoyé, client intéressé"></textarea></label>',async()=>{const r=$('#dr').value.trim();if(!r)return false;if(!await upd(l,{status:'proc',reason:r}))return false;await logEv(l,'e','Passé en procédure — raison : '+r);after()},'Passer en procédure')}
   else if(a==='rdv'){const l=L(openId);const n=new Date();n.setHours(n.getHours()+1,0);
     dlg('Poser un RDV avec '+nm(l),`<div class="row2"><label>Date<input id="rd" type="date" required value="${ds(n)}"></label><label>Heure<input id="rh" type="time" required value="${pad(n.getHours())}:00"></label></div><label>Note (facultatif)<input id="rn" placeholder="Ex. Rappel pour vérification du compte"></label>`,async()=>{
