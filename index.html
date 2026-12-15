@@ -254,17 +254,28 @@ function equipe(){
 }
 function importV(){
   return`<div class="vh"><h1>Importer des leads</h1></div><div class="grid2"><form class="box" id="imf">
-  <h2>1. Le fichier</h2><p class="note">Dans Google Sheets : sélectionne les lignes avec l'en-tête, copie et colle ci-dessous. Ou importe un fichier .csv (Fichier › Télécharger › CSV).</p>
-  <label>Fichier CSV<input type="file" id="ifile" accept=".csv,.tsv,.txt"></label>
-  <label>Ou colle les lignes ici<textarea id="itxt" placeholder="Nom	Prénom	Email	Téléphone	Plateforme	Montant"></textarea></label>
-  <div class="prev" id="iprev"></div>
+  <h2>1. Le fichier</h2>
+  <label>Fichier Excel ou CSV<input type="file" id="ifile" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+  <label>Ou colle les lignes copiées depuis Google Sheets<textarea id="itxt" placeholder="Sélectionne les lignes dans Google Sheets, copie, puis colle ici"></textarea></label>
+  <div id="iprev"></div>
   <h2>2. Le télépro</h2><label>Attribuer à<select id="itp">${S.users.filter(u=>u.role==='tp').map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
   <p class="msg" id="imsg"></p><button class="pri" id="ibtn">Importer les leads</button></form>
-  <div class="box"><h2>Comment ça marche</h2><p style="margin:0">La première ligne doit contenir les titres des colonnes. Le CRM reconnaît automatiquement <b>Nom</b>, <b>Prénom</b>, <b>Email</b> et <b>Téléphone</b>. Toutes les autres colonnes (plateforme, montant…) sont ajoutées telles quelles sur chaque fiche client.</p></div></div>`;
+  <div class="box"><h2>Comment ça marche</h2><p style="margin:0">Dépose ton fichier tel quel, avec ou sans ligne de titres. Le CRM trouve tout seul le <b>prénom</b>, le <b>nom</b>, l'<b>email</b>, le <b>téléphone</b> et le <b>montant</b>, et ignore les autres colonnes.</p><p style="margin:0" class="mut">Vérifie l'aperçu avant d'importer : si une colonne est mal reconnue, change-la dans la liste. Les lignes sans téléphone ni email sont ignorées.</p><p style="margin:0" class="mut">Google Sheets : copie-colle les lignes, ou fais Fichier › Télécharger › Microsoft Excel et dépose le fichier.</p></div></div>`;
 }
-const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
-const MAP={nom:['nom','name','last name','lastname','nom de famille'],prenom:['prenom','first name','firstname'],email:['email','mail','e-mail','adresse mail','adresse email','courriel'],tel:['telephone','tel','phone','mobile','portable','numero','numero de telephone','tel.']};
-const fkey=h=>{const n=norm(h);for(const k in MAP)if(MAP[k].includes(n))return k;return null};
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[_:]/g,' ').replace(/\s+/g,' ').trim();
+const FIELDS=[['prenom','Prénom'],['nom','Nom'],['email','Email'],['tel','Téléphone'],['montant','Montant']];
+const MAP={nom:['nom','name','last name','lastname','surname','nom de famille','family name'],prenom:['prenom','first name','firstname','given name','prenoms'],email:['email','mail','e-mail','adresse mail','adresse email','courriel','email address'],tel:['telephone','tel','tel.','phone','mobile','portable','numero','numero de telephone','phone number','gsm','cellulaire'],montant:['montant','amount','somme','depot','premier depot','deposit','investissement','capital','solde','balance','montant investi','valeur','total','ca']};
+const fkey=h=>{const n=norm(h);if(!n)return null;for(const k in MAP)if(MAP[k].includes(n))return k;for(const k in MAP)if(MAP[k].some(s=>s.length>=5&&n.includes(s)))return k;return null};
+const EM=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isTel=v=>/^\+?[\d\s.\-()]{9,20}$/.test(v)&&/^\d{9,13}$/.test(v.replace(/\D/g,''));
+const isNum=v=>{const s=v.replace(/[€$£\s ]/g,'').replace(',','.');return/^-?\d+(\.\d+)?$/.test(s)&&s.replace(/\D/g,'').length<=8};
+const isName=v=>/^[A-Za-zÀ-ÖØ-öø-ÿ' .\-]{2,}$/.test(v);
+const title=s=>s.toLowerCase().replace(/(^|[\s'\-])([a-zà-öø-ÿ])/g,(m,a,b)=>a+b.toUpperCase());
+function fmtTel(v){let d=v.replace(/\D/g,'');if(!d)return v.trim();
+  if(v.trim().startsWith('+')&&!d.startsWith('33'))return'+'+d;
+  d=d.replace(/^0+/,'');if(d.startsWith('33')&&d.length===11)d=d.slice(2);
+  return d.length===9?('0'+d).replace(/(\d{2})(?=\d)/g,'$1 '):v.trim()}
+function fmtAmt(v){const s=v.replace(/[€$£\s ]/g,'').replace(',','.');return isNum(v)?eur(+s):v.trim()}
 function parse(txt){
   const first=txt.split(/\r?\n/)[0]||'';const d=['\t',';',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
   const rows=[];let row=[],f='',qt=false;
@@ -273,13 +284,63 @@ function parse(txt){
     else if(c==='"')qt=true;else if(c===d){row.push(f);f=''}
     else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
   if(f||row.length){row.push(f);rows.push(row)}
-  return rows.filter(r=>r.some(x=>x.trim()));
+  return rows;
 }
-function preview(){
-  const t=$('#itxt').value;const rs=parse(t);const p=$('#iprev');
-  if(rs.length<2){imp=null;p.innerHTML=t.trim()?'Il faut au moins une ligne de titres et une ligne de lead.':'';return}
-  const h=rs[0].map(x=>x.trim());imp={h,rows:rs.slice(1)};
-  p.innerHTML=`<b style="color:var(--ink)">${imp.rows.length} lead${imp.rows.length>1?'s':''} détecté${imp.rows.length>1?'s':''}.</b> Colonnes : ${h.map(x=>`<span class="${fkey(x)?'k':''}">${esc(x||'(vide)')}</span>`).join('')}`;
+function loadRows(raw,src){
+  const rows=raw.map(r=>r.map(c=>String(c??'').trim())).filter(r=>r.some(x=>x));
+  if(!rows.length){imp=null;$('#iprev').innerHTML='<p class="err">Aucune ligne trouvée dans '+esc(src)+'.</p>';return}
+  const n=Math.max(...rows.map(r=>r.length));
+  const hk=rows[0].map(fkey);
+  const head=hk.some(Boolean)&&!rows[0].some(v=>EM.test(v)||isTel(v));
+  const data=head?rows.slice(1):rows;
+  const sample=data.slice(0,300);
+  const st=[...Array(n)].map((_,i)=>{const vs=sample.map(r=>r[i]||'').filter(Boolean);const k=vs.length||1;
+    return{fill:vs.length/(sample.length||1),em:vs.filter(v=>EM.test(v)).length/k,tel:vs.filter(isTel).length/k,num:vs.filter(isNum).length/k,name:vs.filter(isName).length/k}});
+  const map={prenom:-1,nom:-1,email:-1,tel:-1,montant:-1};const used=new Set();
+  const take=(f,i)=>{if(i>=0&&map[f]<0&&!used.has(i)){map[f]=i;used.add(i)}};
+  if(head)hk.forEach((k,i)=>{if(k)take(k,i)});
+  const best=(f,min)=>{let b=-1,bv=min;st.forEach((s,i)=>{if(!used.has(i)&&s[f]>bv){bv=s[f];b=i}});return b};
+  if(map.email<0)take('email',best('em',.5));
+  if(map.tel<0)take('tel',best('tel',.5));
+  if(map.montant<0){let b=-1,bv=.6;st.forEach((s,i)=>{if(!used.has(i)&&s.tel<.3&&s.num>bv&&s.fill>.3){bv=s.num;b=i}});take('montant',b)}
+  const names=st.map((s,i)=>i).filter(i=>!used.has(i)&&st[i].name>.7&&st[i].fill>.5);
+  if(map.prenom<0&&map.nom<0){take('prenom',names[0]??-1);take('nom',names[1]??-1)}
+  else if(map.prenom<0)take('prenom',names.find(i=>!used.has(i))??-1);
+  else if(map.nom<0)take('nom',names.find(i=>!used.has(i))??-1);
+  imp={rows:data,n,head:head?rows[0]:null,map,src};renderImp();
+}
+const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function mapRow(r){const m=imp.map,g=f=>m[f]>=0?(r[m[f]]||'').trim():'';
+  return{prenom:title(g('prenom')),nom:title(g('nom')),email:g('email').toLowerCase(),tel:g('tel')?fmtTel(g('tel')):'',montant:g('montant')?fmtAmt(g('montant')):''}}
+function renderImp(){
+  const p=$('#iprev');if(!p||!imp)return;
+  const ex=i=>{const v=imp.rows.find(r=>r[i])?.[i]||'';return v.length>22?v.slice(0,22)+'…':v};
+  const opt=i=>`Colonne ${colName(i)}${imp.head&&imp.head[i]?' « '+imp.head[i]+' »':''} · ex. ${ex(i)}`;
+  const all=imp.rows.map(mapRow);const ok=all.filter(x=>x.tel||x.email).length;
+  p.innerHTML=`<p style="margin:0"><b>${imp.rows.length} ligne${imp.rows.length>1?'s':''}</b> dans ${esc(imp.src)} · <b style="color:var(--ac2)">${ok} lead${ok>1?'s':''} à importer</b>${ok<imp.rows.length?` · ${imp.rows.length-ok} sans téléphone ni email ignorée${imp.rows.length-ok>1?'s':''}`:''}</p>
+  <div class="grid2" style="gap:10px;margin:12px 0">${FIELDS.map(([f,lab])=>`<label>${lab}<select data-map="${f}"><option value="-1">— Aucune —</option>${[...Array(imp.n)].map((_,i)=>`<option value="${i}" ${imp.map[f]===i?'selected':''}>${esc(opt(i))}</option>`).join('')}</select></label>`).join('')}</div>
+  <div class="scroll"><table class="stack"><thead><tr>${FIELDS.map(f=>`<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${all.slice(0,5).map(x=>`<tr style="cursor:default">${FIELDS.map(f=>`<td>${esc(x[f[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+let xlsxP=null;
+const loadXLSX=()=>xlsxP||(xlsxP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;ko(new Error('Impossible de charger le lecteur Excel. Vérifie ta connexion.'))};document.head.appendChild(s)}));
+async function readFile(f){
+  const p=$('#iprev');p.innerHTML='<p class="mut">Lecture du fichier…</p>';$('#itxt').value='';
+  try{
+    if(/\.(csv|tsv|txt)$/i.test(f.name)){loadRows(parse(await f.text()),f.name);return}
+    await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];loadRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}),f.name);
+  }catch(e){imp=null;p.innerHTML='<p class="err">'+esc(e.message||'Fichier illisible.')+'</p>'}
+}
+async function doImport(){
+  if(!imp){$('#imsg').textContent='Choisis d\'abord un fichier.';return}
+  const tp=$('#itp').value;if(!tp){$('#imsg').textContent='Crée d\'abord un compte télépro dans Équipe.';return}
+  const rows=imp.rows.map(mapRow).filter(x=>x.tel||x.email).map(x=>({owner:tp,prenom:x.prenom,nom:x.nom,email:x.email,tel:x.tel,extra:x.montant?{Montant:x.montant}:{}}));
+  if(!rows.length){$('#imsg').textContent='Aucun lead avec un téléphone ou un email.';return}
+  let n=0;for(let i=0;i<rows.length;i+=500){
+    const {data,error}=await sb.from('leads').insert(rows.slice(i,i+500)).select('id');if(error){fail(error);break}
+    await sb.from('events').insert(data.map(x=>({lead:x.id,kind:'e',body:'Lead importé et attribué à '+U(tp).name,by:me.id})));
+    n+=data.length;$('#imsg').textContent=n+' / '+rows.length+' importés…'}
+  $('#itxt').value='';$('#ifile').value='';imp=null;$('#iprev').innerHTML='';await load();$('#imsg').textContent=n+' lead'+(n>1?'s':'')+' attribué'+(n>1?'s':'')+' à '+U(tp).name;
 }
 async function openF(id){openId=id;EV=[];renderF(1);await loadEv()}
 async function loadEv(){const id=openId;const {data,error}=await sb.from('events').select('*').eq('lead',id).order('at',{ascending:false});if(error){fail(error);return}if(openId===id){EV=data;renderF()}}
@@ -341,25 +402,18 @@ document.addEventListener('submit',async e=>{
   else if(id==='uf'){const r=$('#ur').value,lg=$('#ul').value.trim().toLowerCase();
     const {error}=await sb.rpc('admin_create_user',{p_login:lg,p_pw:$('#up').value,p_name:$('#un').value.trim(),p_role:r,p_chef:r==='tp'&&$('#uc').value?$('#uc').value:null});
     if(error){$('#um').textContent=error.message;return}await load();renderMain();$('#um').textContent='Accès créé. Identifiant : '+lg}
-  else if(id==='imf'){preview();if(!imp){$('#imsg').textContent='Rien à importer.';return}
-    const tp=$('#itp').value;if(!tp){$('#imsg').textContent='Crée d\'abord un compte télépro dans Équipe.';return}
-    const keys=imp.h.map(fkey);const rows=imp.rows.map(r=>{const l={owner:tp,nom:'',prenom:'',email:'',tel:'',extra:{}};
-      imp.h.forEach((h,i)=>{const v=(r[i]||'').trim();if(keys[i])l[keys[i]]=v;else if(h)l.extra[h]=v});return l});
-    let n=0;for(let i=0;i<rows.length;i+=500){
-      const {data,error}=await sb.from('leads').insert(rows.slice(i,i+500)).select('id');if(error){fail(error);break}
-      await sb.from('events').insert(data.map(x=>({lead:x.id,kind:'e',body:'Lead importé et attribué à '+U(tp).name,by:me.id})));
-      n+=data.length;$('#imsg').textContent=n+' / '+rows.length+' importés…'}
-    $('#itxt').value='';$('#ifile').value='';imp=null;$('#iprev').innerHTML='';await load();$('#imsg').textContent=n+' lead'+(n>1?'s':'')+' attribué'+(n>1?'s':'')+' à '+U(tp).name}
+  else if(id==='imf')await doImport();
   }catch(err){fail(err)}finally{busy=false;if(btn)btn.disabled=false}
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;fillList()}else if(e.target.id==='itxt')preview()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;fillList()}else if(e.target.id==='itxt'){const v=e.target.value;if(v.trim())loadRows(parse(v),'le texte collé');else{imp=null;$('#iprev').innerHTML=''}}});
 document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.id==='of'){filt=t.value;renderMain()}
   else if(t.dataset.s&&t.type==='checkbox')toggle(L(openId),t.dataset.s);
   else if(t.id==='dep'){const l=L(openId);const v=+t.value||0;if(await upd(l,{depot:v})){await logEv(l,'e','Montant du premier dépôt : '+eur(v));after()}}
   else if(t.dataset.chef){const {error}=await sb.from('profiles').update({chef:t.value||null}).eq('id',t.dataset.chef);if(error)fail(error);else{U(t.dataset.chef).chef=t.value||null;toast('Équipe mise à jour')}}
-  else if(t.id==='ifile'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{$('#itxt').value=fr.result;preview()};fr.readAsText(t.files[0])}
+  else if(t.id==='ifile'&&t.files[0])readFile(t.files[0]);
+  else if(t.dataset.map&&imp){imp.map[t.dataset.map]=+t.value;renderImp()}
 });
 setInterval(async()=>{if(me&&!$('#dlg').innerHTML&&!busy&&document.visibilityState==='visible'&&!document.activeElement?.matches('input,textarea,select')){await load();renderMain();if(openId){renderF();loadEv()}}},60000);
 boot().catch(fail);
