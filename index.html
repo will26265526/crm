@@ -164,7 +164,7 @@ const NAV={tp:['leads','proc','perdus','agenda'],chef:['leads','proc','perdus','
 const ST={leads:'lead',proc:'proc',perdus:'perdu'};
 const fdt=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
 const NL={leads:'Leads',proc:'En procédure',perdus:'Perdus',agenda:'Agenda',equipe:'Équipe',import:'Réserve'};
-let dsrc='__all';const RES=()=>S.leads.filter(l=>!l.owner&&l.status==='lead');const poolOf=src=>RES().filter(l=>src==='__all'||(l.source||'')===src).length;const srcName=x=>x||'Sans nom';
+let dsrc='__all';const resTot=()=>(S.res||[]).reduce((a,x)=>a+Number(x.n),0);const poolOf=src=>src==='__all'?resTot():Number((S.res||[]).find(x=>x.source===src)?.n||0);const srcName=x=>x||'Sans nom';
 let S={users:[],leads:[],rdvs:[]},me=null,view='leads',filt='',q='',openId=null,EV=[],imp=null,busy=false;
 const U=id=>S.users.find(u=>u.id===id);
 const L=id=>S.leads.find(l=>l.id===id);
@@ -175,9 +175,11 @@ const done=l=>STEPS.filter(s=>l.steps?.[s[0]]).length;
 function toast(t,bad){const el=$('#toast');el.innerHTML=`<div class="toast ${bad?'bad':''}">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>el.innerHTML='',bad?6000:3000)}
 const fail=e=>{toast((e&&e.message)||'Erreur, réessaie.',true);return true};
 async function load(){
-  const [a,b,c]=await Promise.all([sb.from('profiles').select('*').order('name'),sb.from('leads').select('*').limit(10000),sb.from('rdvs').select('*').limit(5000)]);
+  const all=async(t,o,w)=>{let out=[];for(let f=0;;f+=1000){let q0=sb.from(t).select('*');if(w)q0=w(q0);const r=await q0.order(o).order('id').range(f,f+999);if(r.error)return r;out=out.concat(r.data);if(r.data.length<1000)return{data:out}}};
+  const [a,b,c]=await Promise.all([sb.from('profiles').select('*').order('name'),all('leads','seq',x=>x.not('owner','is',null)),all('rdvs','created_at')]);
   const e=a.error||b.error||c.error;if(e){fail(e);return}
-  S={users:a.data,leads:b.data,rdvs:c.data};me=U(me.id)||me;
+  let res=[];if((U(me.id)||me).role==='admin'){const r=await sb.rpc('reserve_stats');if(!r.error)res=r.data}
+  S={users:a.data,leads:b.data,rdvs:c.data,res};me=U(me.id)||me;
 }
 async function logEv(l,kind,body){const {error}=await sb.from('events').insert({lead:l.id,kind,body,by:me.id});if(error)fail(error)}
 async function upd(l,patch){const {error}=await sb.from('leads').update(patch).eq('id',l.id);if(error){fail(error);return false}Object.assign(l,patch);return true}
@@ -263,11 +265,11 @@ function equipe(){
   ${free.length?`<div class="box"><h2>Télépros sans chef</h2><div class="team">${free.map(row).join('')}</div></div>`:''}</div>`;
 }
 function importV(){
-  const T=S.users.filter(u=>u.role==='tp');const srcs=[...new Set(RES().map(l=>l.source||''))].sort();
+  const T=S.users.filter(u=>u.role==='tp');const srcs=(S.res||[]).map(x=>x.source);
   if(dsrc!=='__all'&&!srcs.includes(dsrc))dsrc='__all';const pool=poolOf(dsrc);
   return`<div class="vh"><h1>Réserve de leads</h1></div><div class="grid2">
   <form class="box" id="dsf"><h2>Distribuer</h2>
-  <label>Fichier à distribuer<select id="dsrc"><option value="__all">Tous les fichiers (${RES().length})</option>${srcs.map(x=>`<option value="${esc(x)}" ${dsrc===x?'selected':''}>${esc(srcName(x))} (${poolOf(x)})</option>`).join('')}</select></label>
+  <label>Fichier à distribuer<select id="dsrc"><option value="__all">Tous les fichiers (${resTot()})</option>${srcs.map(x=>`<option value="${esc(x)}" ${dsrc===x?'selected':''}>${esc(srcName(x))} (${poolOf(x)})</option>`).join('')}</select></label>
   <p style="margin:0"><b style="font-family:var(--hd);font-size:40px;line-height:1">${pool}</b> <span class="mut">lead${pool>1?'s':''} disponible${pool>1?'s':''}${dsrc==='__all'?' en réserve':' dans « '+esc(srcName(dsrc))+' »'}</span></p>
   ${T.length?`<div class="team">${T.map(u=>`<label class="mem" style="color:var(--ink)"><b>${esc(u.name)}</b><small>${stat(u)}</small><input type="number" min="0" max="${pool}" step="1" inputmode="numeric" placeholder="0" data-dist="${u.id}" style="width:110px;min-height:40px" aria-label="Nombre de leads pour ${esc(u.name)}"></label>`).join('')}</div>
   <div class="acts"><button type="button" data-a="eq">Répartir équitablement</button></div>
@@ -290,14 +292,14 @@ const MAP={nom:['nom','name','last name','lastname','surname','nom de famille','
 const fkey=h=>{const n=norm(h);if(!n)return null;for(const k in MAP)if(MAP[k].includes(n))return k;for(const k in MAP)if(MAP[k].some(s=>s.length>=5&&n.includes(s)))return k;return null};
 const EM=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isTel=v=>/^\+?[\d\s.\-()]{9,20}$/.test(v)&&/^\d{9,13}$/.test(v.replace(/\D/g,''));
-const isNum=v=>{const s=v.replace(/[€$£\s ]/g,'').replace(',','.');return/^-?\d+(\.\d+)?$/.test(s)&&s.replace(/\D/g,'').length<=8};
+const isNum=v=>{const s=v.replace(/[€$£\s ]/g,'').replace(',','.');return/^-?\d+(\.\d+)?$/.test(s)&&s.replace(/\D/g,'').length<=8};
 const isName=v=>/^[A-Za-zÀ-ÖØ-öø-ÿ' .\-]{2,}$/.test(v);
 const title=s=>s.toLowerCase().replace(/(^|[\s'\-])([a-zà-öø-ÿ])/g,(m,a,b)=>a+b.toUpperCase());
 function fmtTel(v){let d=v.replace(/\D/g,'');if(!d)return v.trim();
   if(v.trim().startsWith('+')&&!d.startsWith('33'))return'+'+d;
   d=d.replace(/^0+/,'');if(d.startsWith('33')&&d.length===11)d=d.slice(2);
   return d.length===9?('0'+d).replace(/(\d{2})(?=\d)/g,'$1 '):v.trim()}
-function fmtAmt(v){const s=v.replace(/[€$£\s ]/g,'').replace(',','.');return isNum(v)?eur(+s):v.trim()}
+function fmtAmt(v){const s=v.replace(/[€$£\s ]/g,'').replace(',','.');return isNum(v)?eur(+s):v.trim()}
 function parse(txt){
   const first=txt.split(/\r?\n/)[0]||'';const d=['\t',';',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
   const rows=[];let row=[],f='',qt=false;
@@ -335,7 +337,7 @@ const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode
 function mapRow(r){const m=imp.map,g=f=>m[f]>=0?(r[m[f]]||'').trim():'';
   return{prenom:title(g('prenom')),nom:title(g('nom')),email:g('email').toLowerCase(),tel:g('tel')?fmtTel(g('tel')):'',montant:g('montant')?fmtAmt(g('montant')):''}}
 const tk=v=>String(v||'').replace(/\D/g,'').slice(-9);
-function splitImp(){const t=new Set(),e=new Set();S.leads.forEach(l=>{if(l.tel)t.add(tk(l.tel));if(l.email)e.add(l.email.toLowerCase())});
+function splitImp(){const t=new Set(),e=new Set();
   const keep=[],dup=[];imp.rows.map(mapRow).filter(x=>x.tel||x.email).forEach(x=>{const d=(x.tel&&t.has(tk(x.tel)))||(x.email&&e.has(x.email));
     if(d)dup.push(x);else{keep.push(x);if(x.tel)t.add(tk(x.tel));if(x.email)e.add(x.email)}});return{keep,dup}}
 function renderImp(){
@@ -343,7 +345,7 @@ function renderImp(){
   const ex=i=>{const v=imp.rows.find(r=>r[i])?.[i]||'';return v.length>22?v.slice(0,22)+'…':v};
   const opt=i=>`Colonne ${colName(i)}${imp.head&&imp.head[i]?' « '+imp.head[i]+' »':''} · ex. ${ex(i)}`;
   const all=imp.rows.map(mapRow);const sp=splitImp();const ok=sp.keep.length;const vide=all.filter(x=>!x.tel&&!x.email).length;
-  p.innerHTML=`<p style="margin:0"><b>${imp.rows.length} ligne${imp.rows.length>1?'s':''}</b> dans ${esc(imp.src)} · <b style="color:var(--ac2)">${ok} lead${ok>1?'s':''} à importer</b>${sp.dup.length?` · <b style="color:#ffb0b0">${sp.dup.length} déjà dans le CRM, ignoré${sp.dup.length>1?'s':''}</b>`:''}${vide?` · ${vide} sans téléphone ni email ignorée${vide>1?'s':''}`:''}</p>
+  p.innerHTML=`<p style="margin:0"><b>${imp.rows.length} ligne${imp.rows.length>1?'s':''}</b> dans ${esc(imp.src)} · <b style="color:var(--ac2)">${ok} lead${ok>1?'s':''} à importer</b> <span class="mut">(les clients déjà dans le CRM seront écartés automatiquement)</span>${sp.dup.length?` · ${sp.dup.length} en double dans le fichier, ignoré${sp.dup.length>1?'s':''}`:''}${vide?` · ${vide} sans téléphone ni email ignorée${vide>1?'s':''}`:''}</p>
   <div class="grid2" style="gap:10px;margin:12px 0">${FIELDS.map(([f,lab])=>`<label>${lab}<select data-map="${f}"><option value="-1">— Aucune —</option>${[...Array(imp.n)].map((_,i)=>`<option value="${i}" ${imp.map[f]===i?'selected':''}>${esc(opt(i))}</option>`).join('')}</select></label>`).join('')}</div>
   <div class="scroll"><table class="stack"><thead><tr>${FIELDS.map(f=>`<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${all.slice(0,5).map(x=>`<tr style="cursor:default">${FIELDS.map(f=>`<td>${esc(x[f[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -360,13 +362,14 @@ async function readFile(f){
 async function doImport(){
   if(!imp){$('#imsg').textContent='Choisis d\'abord un fichier.';return}
   const tp=$('#itp').value||null;const src=$('#ifn').value.trim()||('Import du '+fdt(new Date()));
-  const sp=splitImp();const rows=sp.keep.map(x=>({owner:tp,source:src,assigned_at:tp?new Date().toISOString():null,prenom:x.prenom,nom:x.nom,email:x.email,tel:x.tel,extra:x.montant?{Montant:x.montant}:{}}));
-  if(!rows.length){$('#imsg').textContent=sp.dup.length?'Tous ces leads sont déjà dans le CRM, rien à importer.':'Aucun lead avec un téléphone ou un email.';return}
-  let n=0;for(let i=0;i<rows.length;i+=500){
-    const {data,error}=await sb.from('leads').insert(rows.slice(i,i+500)).select('id');if(error){fail(error);break}
-    await sb.from('events').insert(data.map(x=>({lead:x.id,kind:'e',body:tp?'Lead importé et attribué à '+U(tp).name:'Lead importé dans la réserve',by:me.id})));
-    n+=data.length;$('#imsg').textContent=n+' / '+rows.length+' importés…'}
-  $('#itxt').value='';$('#ifile').value='';imp=null;$('#iprev').innerHTML='';await load();renderMain();dsrc=tp?dsrc:src;renderMain();toast(n+' lead'+(n>1?'s':'')+(tp?' attribué'+(n>1?'s':'')+' à '+U(tp).name:' ajouté'+(n>1?'s':'')+' à la réserve')+(sp.dup.length?' · '+sp.dup.length+' doublon'+(sp.dup.length>1?'s':'')+' ignoré'+(sp.dup.length>1?'s':''):''));
+  const sp=splitImp();const rows=sp.keep.map(x=>({prenom:x.prenom,nom:x.nom,email:x.email,tel:x.tel,montant:x.montant}));
+  if(!rows.length){$('#imsg').textContent='Aucun lead avec un téléphone ou un email.';return}
+  let n=0,sent=0;for(let i=0;i<rows.length;i+=1000){const ch=rows.slice(i,i+1000);
+    const {data,error}=await sb.rpc('import_leads',{p_rows:ch,p_owner:tp,p_src:src});if(error){fail(error);break}
+    n+=data;sent+=ch.length;$('#imsg').textContent=sent+' / '+rows.length+' traités…'}
+  const dup=sent-n+sp.dup.length;
+  $('#itxt').value='';$('#ifile').value='';imp=null;$('#iprev').innerHTML='';if(!tp)dsrc=src;await load();renderMain();
+  toast(n+' lead'+(n>1?'s':'')+(tp?' attribué'+(n>1?'s':'')+' à '+U(tp).name:' ajouté'+(n>1?'s':'')+' à la réserve')+(dup?' · '+dup+' doublon'+(dup>1?'s':'')+' ignoré'+(dup>1?'s':''):''));
 }
 async function openF(id){openId=id;EV=[];renderF(1);await loadEv()}
 async function loadEv(){const id=openId;const {data,error}=await sb.from('events').select('*').eq('lead',id).order('at',{ascending:false});if(error){fail(error);return}if(openId===id){EV=data;renderF()}}
