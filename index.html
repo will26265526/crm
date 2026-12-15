@@ -163,7 +163,7 @@ const STEPS=[['mail','Mail envoyé'],['compte','Compte vérifié'],['passe','Pas
 const NAV={tp:['leads','proc','perdus','agenda'],chef:['leads','proc','perdus','agenda','equipe'],admin:['leads','proc','perdus','agenda','equipe','import']};
 const ST={leads:'lead',proc:'proc',perdus:'perdu'};
 const fdt=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
-const NL={leads:'Leads',proc:'En procédure',perdus:'Perdus',agenda:'Agenda',equipe:'Équipe',import:'Importer'};
+const NL={leads:'Leads',proc:'En procédure',perdus:'Perdus',agenda:'Agenda',equipe:'Équipe',import:'Réserve'};
 let S={users:[],leads:[],rdvs:[]},me=null,view='leads',filt='',q='',openId=null,EV=[],imp=null,busy=false;
 const U=id=>S.users.find(u=>u.id===id);
 const L=id=>S.leads.find(l=>l.id===id);
@@ -209,7 +209,7 @@ function renderMain(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#main');if(!m)return;
   if(ST[view]){
-    const n=S.leads.filter(l=>canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)).length;
+    const n=S.leads.filter(l=>l.owner&&canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)).length;
     m.innerHTML=`<div class="vh"><h1>${{leads:'Mes leads',proc:'Clients en procédure',perdus:'Leads perdus'}[view]}</h1></div>
       <p class="cnt">${n} ${view==='leads'?'lead'+(n>1?'s':'')+' à appeler':view==='proc'?'client'+(n>1?'s':'')+' en cours':'lead'+(n>1?'s':'')+' pas intéressé'+(n>1?'s':'')}</p>
       <div class="bar" style="max-width:820px"><input id="q" type="search" placeholder="Rechercher un client…" value="${esc(q)}">${ownerSel()}</div><div id="list"></div>`;
@@ -220,12 +220,12 @@ function renderMain(){
 }
 function fillList(){
   const el=$('#list');if(!el)return;const boss=me.role!=='tp';const s=q.toLowerCase();
-  const ls=S.leads.filter(l=>canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)&&(!s||[l.nom,l.prenom,l.email,l.tel,...Object.values(l.extra||{})].join(' ').toLowerCase().includes(s)));
+  const ls=S.leads.filter(l=>l.owner&&canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)&&(!s||[l.nom,l.prenom,l.email,l.tel,...Object.values(l.extra||{})].join(' ').toLowerCase().includes(s)));
   if(!ls.length){el.innerHTML=`<div class="empty" style="max-width:820px">${q?'Aucun résultat pour cette recherche.':view==='leads'?'Aucun lead pour le moment.':view==='proc'?'Aucun client en procédure pour le moment.':'Aucun lead perdu.'}</div>`;return}
-  ls.sort((a,b)=>view==='leads'?b.created_at.localeCompare(a.created_at):b.updated_at.localeCompare(a.updated_at));
+  const ad=l=>l.assigned_at||l.created_at;ls.sort((a,b)=>view==='leads'?ad(b).localeCompare(ad(a)):b.updated_at.localeCompare(a.updated_at));
   const shown=ls.slice(0,300);
   el.innerHTML=`<div class="list">${shown.map(l=>{const n=done(l);
-    return`<button class="it" data-a="open" data-id="${l.id}"><span class="n"><b>${esc(nm(l))}${l.nrp?` <i class="tag red">NRP ×${l.nrp}</i>`:''}</b><span>${esc(l.tel)} · Ajouté le ${fdt(l.created_at)}</span></span>
+    return`<button class="it" data-a="open" data-id="${l.id}"><span class="n"><b>${esc(nm(l))}${l.nrp?` <i class="tag red">NRP ×${l.nrp}</i>`:''}</b><span>${esc(l.tel)} · Ajouté le ${fdt(l.assigned_at||l.created_at)}</span></span>
     ${view==='proc'?`<span class="pc"><span>${n===4?'Terminé':n+(n>1?' étapes':' étape')+' sur 4'}</span><span class="prog"><i style="width:${n*25}%"></i></span></span>`:''}
     ${boss?`<span class="o">${esc(U(l.owner)?.name)}</span>`:''}<span class="go" aria-hidden="true">›</span></button>`}).join('')}</div>
     ${ls.length>300?`<p class="note" style="margin-top:12px">${ls.length-300} autres fiches : utilise la recherche pour les trouver.</p>`:''}`;
@@ -262,12 +262,20 @@ function equipe(){
   ${free.length?`<div class="box"><h2>Télépros sans chef</h2><div class="team">${free.map(row).join('')}</div></div>`:''}</div>`;
 }
 function importV(){
-  return`<div class="vh"><h1>Importer des leads</h1></div><div class="grid2"><form class="box" id="imf">
-  <h2>1. Le fichier</h2>
+  const pool=S.leads.filter(l=>!l.owner&&l.status==='lead').length,T=S.users.filter(u=>u.role==='tp');
+  return`<div class="vh"><h1>Réserve de leads</h1></div><div class="grid2">
+  <form class="box" id="dsf"><h2>Distribuer</h2>
+  <p style="margin:0"><b style="font-family:var(--hd);font-size:40px;line-height:1">${pool}</b> <span class="mut">lead${pool>1?'s':''} en réserve, prêt${pool>1?'s':''} à distribuer</span></p>
+  ${T.length?`<div class="team">${T.map(u=>`<label class="mem" style="color:var(--ink)"><b>${esc(u.name)}</b><small>${stat(u)}</small><input type="number" min="0" max="${pool}" step="1" inputmode="numeric" placeholder="0" data-dist="${u.id}" style="width:110px;min-height:40px" aria-label="Nombre de leads pour ${esc(u.name)}"></label>`).join('')}</div>
+  <div class="acts"><button type="button" data-a="eq">Répartir équitablement</button></div>
+  <p class="msg" id="dmsg"></p><button class="pri" ${pool?'':'disabled'}>Distribuer les leads</button>`:'<p class="note">Crée d\'abord des comptes télépros dans Équipe.</p>'}
+  <p class="note">Les leads partent dans l'ordre du fichier, les premiers importés d'abord.</p></form>
+  <form class="box" id="imf">
+  <h2>Ajouter un fichier</h2>
   <label class="drop" id="dz"><input type="file" id="ifile" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"><b>Glisse ton fichier ici</b><span id="dzn">ou clique pour le choisir · Excel ou CSV</span></label>
   <label>Ou colle les lignes copiées depuis Google Sheets<textarea id="itxt" placeholder="Sélectionne les lignes dans Google Sheets, copie, puis colle ici"></textarea></label>
   <div id="iprev"></div>
-  <h2>2. Le télépro</h2><label>Attribuer à<select id="itp">${S.users.filter(u=>u.role==='tp').map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
+  <label>Où mettre ces leads ?<select id="itp"><option value="">Dans la réserve (à distribuer ensuite)</option>${S.users.filter(u=>u.role==='tp').map(u=>`<option value="${u.id}">Directement à ${esc(u.name)}</option>`).join('')}</select></label>
   <p class="msg" id="imsg"></p><button class="pri" id="ibtn">Importer les leads</button></form>
   <div class="box"><h2>Comment ça marche</h2><p style="margin:0">Dépose ton fichier tel quel, avec ou sans ligne de titres. Le CRM trouve tout seul le <b>prénom</b>, le <b>nom</b>, l'<b>email</b>, le <b>téléphone</b> et le <b>montant</b>, et ignore les autres colonnes.</p><p style="margin:0" class="mut">Vérifie l'aperçu avant d'importer : si une colonne est mal reconnue, change-la dans la liste. Les lignes sans téléphone ni email sont ignorées.</p><p style="margin:0" class="mut">Google Sheets : copie-colle les lignes, ou fais Fichier › Télécharger › Microsoft Excel et dépose le fichier.</p></div></div>`;
 }
@@ -342,14 +350,14 @@ async function readFile(f){
 }
 async function doImport(){
   if(!imp){$('#imsg').textContent='Choisis d\'abord un fichier.';return}
-  const tp=$('#itp').value;if(!tp){$('#imsg').textContent='Crée d\'abord un compte télépro dans Équipe.';return}
-  const rows=imp.rows.map(mapRow).filter(x=>x.tel||x.email).map(x=>({owner:tp,prenom:x.prenom,nom:x.nom,email:x.email,tel:x.tel,extra:x.montant?{Montant:x.montant}:{}}));
+  const tp=$('#itp').value||null;
+  const rows=imp.rows.map(mapRow).filter(x=>x.tel||x.email).map(x=>({owner:tp,assigned_at:tp?new Date().toISOString():null,prenom:x.prenom,nom:x.nom,email:x.email,tel:x.tel,extra:x.montant?{Montant:x.montant}:{}}));
   if(!rows.length){$('#imsg').textContent='Aucun lead avec un téléphone ou un email.';return}
   let n=0;for(let i=0;i<rows.length;i+=500){
     const {data,error}=await sb.from('leads').insert(rows.slice(i,i+500)).select('id');if(error){fail(error);break}
-    await sb.from('events').insert(data.map(x=>({lead:x.id,kind:'e',body:'Lead importé et attribué à '+U(tp).name,by:me.id})));
+    await sb.from('events').insert(data.map(x=>({lead:x.id,kind:'e',body:tp?'Lead importé et attribué à '+U(tp).name:'Lead importé dans la réserve',by:me.id})));
     n+=data.length;$('#imsg').textContent=n+' / '+rows.length+' importés…'}
-  $('#itxt').value='';$('#ifile').value='';imp=null;$('#iprev').innerHTML='';await load();$('#imsg').textContent=n+' lead'+(n>1?'s':'')+' attribué'+(n>1?'s':'')+' à '+U(tp).name;
+  $('#itxt').value='';$('#ifile').value='';imp=null;$('#iprev').innerHTML='';await load();renderMain();toast(n+' lead'+(n>1?'s':'')+(tp?' attribué'+(n>1?'s':'')+' à '+U(tp).name:' ajouté'+(n>1?'s':'')+' à la réserve'));
 }
 async function openF(id){openId=id;EV=[];renderF(1);await loadEv()}
 async function loadEv(){const id=openId;const {data,error}=await sb.from('events').select('*').eq('lead',id).order('at',{ascending:false});if(error){fail(error);return}if(openId===id){EV=data;renderF()}}
@@ -385,6 +393,7 @@ document.addEventListener('click',async e=>{
   else if(a==='open')openF(b.dataset.id);
   else if(a==='closeF'){openId=null;$('#fiche').innerHTML=''}
   else if(a==='dlgX')$('#dlg').innerHTML='';
+  else if(a==='eq'){const ins=[...document.querySelectorAll('[data-dist]')];const pool=S.leads.filter(l=>!l.owner&&l.status==='lead').length;const k=Math.floor(pool/ins.length);ins.forEach((i,j)=>i.value=k+(j<pool-k*ins.length?1:0))}
   else if(a==='nrp'){const l=L(openId);const n=(l.nrp||0)+1;if(await upd(l,{nrp:n})){await logEv(l,'e','NRP — tentative '+n);toast('NRP noté ('+n+')');after()}}
   else if(a==='lost'){const l=L(openId);dlg('Pas intéressé','<p class="mut" style="margin:0">'+esc(nm(l))+' passera dans l\'onglet « Perdus ».</p><label>Commentaire (facultatif)<textarea id="lr" placeholder="Ex. A déjà un conseiller"></textarea></label>',async()=>{const r=$('#lr').value.trim();if(!await upd(l,{status:'perdu'}))return false;await logEv(l,'e','Pas intéressé'+(r?' — '+r:''));openId=null;$('#fiche').innerHTML='';renderMain();toast(nm(l)+' déplacé dans Perdus')},'Confirmer')}
   else if(a==='back'){const l=L(openId);if(await upd(l,{status:'lead'})){await logEv(l,'e','Remis en lead');after()}}
@@ -416,6 +425,13 @@ document.addEventListener('submit',async e=>{
     const {error}=await sb.rpc('admin_create_user',{p_login:lg,p_pw:$('#up').value,p_name:$('#un').value.trim(),p_role:r,p_chef:r==='tp'&&$('#uc').value?$('#uc').value:null});
     if(error){$('#um').textContent=error.message;return}await load();renderMain();$('#um').textContent='Accès créé. Identifiant : '+lg}
   else if(id==='imf')await doImport();
+  else if(id==='dsf'){const pool=S.leads.filter(l=>!l.owner&&l.status==='lead').length;
+    const req=[...document.querySelectorAll('[data-dist]')].map(i=>[i.dataset.dist,Math.max(0,parseInt(i.value)||0)]).filter(x=>x[1]>0);
+    const tot=req.reduce((a,x)=>a+x[1],0);
+    if(!tot){$('#dmsg').textContent='Indique combien de leads donner à chaque télépro.';return}
+    if(tot>pool){$('#dmsg').textContent='Tu demandes '+tot+' leads mais la réserve n\'en contient que '+pool+'.';return}
+    const out=[];for(const [id,n] of req){const {data,error}=await sb.rpc('distribute',{p_tp:id,p_n:n});if(error){fail(error);break}out.push(U(id).name+' : '+data)}
+    await load();renderMain();toast('Leads distribués · '+out.join(' · '))}
   }catch(err){fail(err)}finally{busy=false;if(btn)btn.disabled=false}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;fillList()}else if(e.target.id==='itxt'){const v=e.target.value;if(v.trim())loadRows(parse(v),'le texte collé');else{imp=null;$('#iprev').innerHTML=''}}});
