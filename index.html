@@ -228,7 +228,7 @@ function fillList(){
   const ad=l=>l.assigned_at||l.created_at;ls.sort((a,b)=>view==='leads'?ad(b).localeCompare(ad(a)):b.updated_at.localeCompare(a.updated_at));
   const shown=ls.slice(0,300);
   el.innerHTML=`<div class="list">${shown.map(l=>{const n=done(l);
-    return`<button class="it" data-a="open" data-id="${l.id}"><span class="n"><b>${esc(nm(l))}${l.nrp?` <i class="tag red">NRP ×${l.nrp}</i>`:''}</b><span>${esc(l.tel)} · Ajouté le ${fdt(l.assigned_at||l.created_at)}</span></span>
+    return`<button class="it" data-a="open" data-id="${l.id}"><span class="n"><b>${esc(nm(l))}${l.nrp?` <i class="tag red">NRP ×${l.nrp}</i>`:''}</b><span>${esc(l.tel)}${l.extra?.Plateforme?' · <b style="color:var(--ac2);font-size:14px">'+esc(l.extra.Plateforme)+'</b>':''} · Ajouté le ${fdt(l.assigned_at||l.created_at)}</span></span>
     ${view==='proc'?`<span class="pc"><span>${n===4?'Terminé':n+(n>1?' étapes':' étape')+' sur 4'}</span><span class="prog"><i style="width:${n*25}%"></i></span></span>`:''}
     ${boss?`<span class="o">${esc(U(l.owner)?.name)}</span>`:''}<span class="go" aria-hidden="true">›</span></button>`}).join('')}</div>
     ${ls.length>300?`<p class="note" style="margin-top:12px">${ls.length-300} autres fiches : utilise la recherche pour les trouver.</p>`:''}`;
@@ -284,12 +284,14 @@ function importV(){
   <label>Nom du fichier<input id="ifn" placeholder="Ex. Fichier Alpha décembre"></label>
   <label>Où mettre ces leads ?<select id="itp"><option value="">Dans la réserve (à distribuer ensuite)</option>${S.users.filter(u=>u.role==='tp').map(u=>`<option value="${u.id}">Directement à ${esc(u.name)}</option>`).join('')}</select></label>
   <p class="msg" id="imsg"></p><button class="pri" id="ibtn">Importer les leads</button></form>
-  <div class="box"><h2>Comment ça marche</h2><p style="margin:0">Dépose ton fichier tel quel, avec ou sans ligne de titres. Le CRM trouve tout seul le <b>prénom</b>, le <b>nom</b>, l'<b>email</b>, le <b>téléphone</b> et le <b>montant</b>, et ignore les autres colonnes.</p><p style="margin:0" class="mut">Vérifie l'aperçu avant d'importer : si une colonne est mal reconnue, change-la dans la liste. Les lignes sans téléphone ni email, et les clients déjà présents dans le CRM (même téléphone ou même email), sont ignorés.</p><p style="margin:0" class="mut">Google Sheets : copie-colle les lignes, ou fais Fichier › Télécharger › Microsoft Excel et dépose le fichier.</p></div></div>`;
+  <div class="box"><h2>Comment ça marche</h2><p style="margin:0">Dépose ton fichier tel quel, avec ou sans ligne de titres. Le CRM trouve tout seul le <b>prénom</b>, le <b>nom</b>, l'<b>email</b>, le <b>téléphone</b>, le <b>montant</b> et la <b>plateforme</b> s'il y en a une, et ignore les autres colonnes.</p><p style="margin:0" class="mut">Vérifie l'aperçu avant d'importer : si une colonne est mal reconnue, change-la dans la liste. Les lignes sans téléphone ni email, et les clients déjà présents dans le CRM (même téléphone ou même email), sont ignorés.</p><p style="margin:0" class="mut">Google Sheets : copie-colle les lignes, ou fais Fichier › Télécharger › Microsoft Excel et dépose le fichier.</p></div></div>`;
 }
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[_:]/g,' ').replace(/\s+/g,' ').trim();
-const FIELDS=[['prenom','Prénom'],['nom','Nom'],['email','Email'],['tel','Téléphone'],['montant','Montant']];
-const MAP={nom:['nom','name','last name','lastname','surname','nom de famille','family name'],prenom:['prenom','first name','firstname','given name','prenoms'],email:['email','mail','e-mail','adresse mail','adresse email','courriel','email address'],tel:['telephone','tel','tel.','phone','mobile','portable','numero','numero de telephone','phone number','gsm','cellulaire'],montant:['montant','amount','somme','depot','premier depot','deposit','investissement','capital','solde','balance','montant investi','valeur','total','ca']};
+const FIELDS=[['prenom','Prénom'],['nom','Nom'],['full','Nom complet (prénom + nom)'],['email','Email'],['tel','Téléphone'],['montant','Montant'],['plat','Plateforme']];
+const MAP={nom:['nom','name','last name','lastname','surname','nom de famille','family name'],prenom:['prenom','first name','firstname','given name','prenoms'],email:['email','mail','e-mail','adresse mail','adresse email','courriel','email address'],tel:['telephone','tel','tel.','phone','mobile','portable','numero','numero de telephone','phone number','gsm','cellulaire'],montant:['montant','amount','somme','depot','premier depot','deposit','investissement','capital','solde','balance','montant investi','valeur','total','ca'],full:['nom complet','nom et prenom','nom prenom','prenom nom','prenom et nom','full name','fullname','client','nom du client'],plat:['plateforme','plate-forme','plateform','platform','nom de la plateforme','nom plateforme','broker','courtier','marque','brand','site']};
 const fkey=h=>{const n=norm(h);if(!n)return null;for(const k in MAP)if(MAP[k].includes(n))return k;for(const k in MAP)if(MAP[k].some(s=>s.length>=5&&n.includes(s)))return k;return null};
+const IGN=/^(pays|country|ville|city|code postal|cp|zip|adresse|address|date|statut|status|id|player ?-?id|user ?-?id|client ?-?id|ref|reference|langue|language|nationalite|nationality|genre|civilite|age)\b/;
+const isDate=v=>/^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}/.test(v);
 const EM=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isTel=v=>/^\+?[\d\s.\-()]{9,20}$/.test(v)&&/^\d{9,13}$/.test(v.replace(/\D/g,''));
 const isNum=v=>{const s=v.replace(/[€$£\s ]/g,'').replace(',','.');return/^-?\d+(\.\d+)?$/.test(s)&&s.replace(/\D/g,'').length<=8};
@@ -319,23 +321,28 @@ function loadRows(raw,src){
   const data=head?rows.slice(1):rows;
   const sample=data.slice(0,300);
   const st=[...Array(n)].map((_,i)=>{const vs=sample.map(r=>r[i]||'').filter(Boolean);const k=vs.length||1;
-    return{fill:vs.length/(sample.length||1),em:vs.filter(v=>EM.test(v)).length/k,tel:vs.filter(isTel).length/k,num:vs.filter(isNum).length/k,name:vs.filter(isName).length/k}});
-  const map={prenom:-1,nom:-1,email:-1,tel:-1,montant:-1};const used=new Set();
+    return{fill:vs.length/(sample.length||1),em:vs.filter(v=>EM.test(v)).length/k,tel:vs.filter(isTel).length/k,num:vs.filter(isNum).length/k,name:vs.filter(isName).length/k,date:vs.filter(isDate).length/k,uniq:new Set(vs).size/k}});
+  const map={prenom:-1,nom:-1,full:-1,email:-1,tel:-1,montant:-1,plat:-1};const used=new Set();
   const take=(f,i)=>{if(i>=0&&map[f]<0&&!used.has(i)){map[f]=i;used.add(i)}};
-  if(head)hk.forEach((k,i)=>{if(k)take(k,i)});
+  if(head)hk.forEach((k,i)=>{if(k&&!(k==='montant'&&st[i].date>.5))take(k,i)});
+  if(head)rows[0].forEach((h,i)=>{if(map.plat!==i&&!hk[i]&&IGN.test(norm(h)))used.add(i)});
+  st.forEach((s,i)=>{if(s.date>.5)used.add(i)});
   const best=(f,min)=>{let b=-1,bv=min;st.forEach((s,i)=>{if(!used.has(i)&&s[f]>bv){bv=s[f];b=i}});return b};
   if(map.email<0)take('email',best('em',.5));
   if(map.tel<0)take('tel',best('tel',.5));
-  if(map.montant<0){let b=-1,bv=.6;st.forEach((s,i)=>{if(!used.has(i)&&s.tel<.3&&s.num>bv&&s.fill>.3){bv=s.num;b=i}});take('montant',b)}
-  const names=st.map((s,i)=>i).filter(i=>!used.has(i)&&st[i].name>.7&&st[i].fill>.5);
-  if(map.prenom<0&&map.nom<0){take('prenom',names[0]??-1);take('nom',names[1]??-1)}
+  if(map.montant<0){let b=-1,bv=.6;st.forEach((s,i)=>{if(!used.has(i)&&s.tel<.3&&s.num>bv&&s.fill>.3&&s.uniq<.8){bv=s.num;b=i}});take('montant',b)}
+  const names=st.map((s,i)=>i).filter(i=>!used.has(i)&&st[i].name>.7&&st[i].fill>.5&&st[i].uniq>.3);
+  const two=i=>{const vs=sample.map(r=>r[i]||'').filter(Boolean);return vs.filter(v=>v.trim().split(/\s+/).length>=2).length/(vs.length||1)};
+  if(map.full>=0){}
+  else if(map.prenom<0&&map.nom<0){if(names.length===1||(names.length&&two(names[0])>.8&&(names.length<2||two(names[1])>.8)))take('full',names[0]);else{take('prenom',names[0]??-1);take('nom',names[1]??-1)}}
   else if(map.prenom<0)take('prenom',names.find(i=>!used.has(i))??-1);
   else if(map.nom<0)take('nom',names.find(i=>!used.has(i))??-1);
   imp={rows:data,n,head:head?rows[0]:null,map,src};renderImp();
 }
 const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 function mapRow(r){const m=imp.map,g=f=>m[f]>=0?(r[m[f]]||'').trim():'';
-  return{prenom:title(g('prenom')),nom:title(g('nom')),email:g('email').toLowerCase(),tel:g('tel')?fmtTel(g('tel')):'',montant:g('montant')?fmtAmt(g('montant')):''}}
+  let pr=g('prenom'),no=g('nom');if(m.full>=0&&!pr&&!no){const w=g('full').split(/\s+/);pr=w.shift()||'';no=w.join(' ')}
+  return{prenom:title(pr),nom:title(no),email:g('email').toLowerCase(),tel:g('tel')?fmtTel(g('tel')):'',montant:g('montant')?fmtAmt(g('montant')):'',plat:g('plat')}}
 const tk=v=>String(v||'').replace(/\D/g,'').slice(-9);
 function splitImp(){const t=new Set(),e=new Set();
   const keep=[],dup=[];imp.rows.map(mapRow).filter(x=>x.tel||x.email).forEach(x=>{const d=(x.tel&&t.has(tk(x.tel)))||(x.email&&e.has(x.email));
@@ -362,7 +369,7 @@ async function readFile(f){
 async function doImport(){
   if(!imp){$('#imsg').textContent='Choisis d\'abord un fichier.';return}
   const tp=$('#itp').value||null;const src=$('#ifn').value.trim()||('Import du '+fdt(new Date()));
-  const sp=splitImp();const rows=sp.keep.map(x=>({prenom:x.prenom,nom:x.nom,email:x.email,tel:x.tel,montant:x.montant}));
+  const sp=splitImp();const rows=sp.keep.map(x=>({prenom:x.prenom,nom:x.nom,email:x.email,tel:x.tel,montant:x.montant,plat:x.plat}));
   if(!rows.length){$('#imsg').textContent='Aucun lead avec un téléphone ou un email.';return}
   let n=0,sent=0;for(let i=0;i<rows.length;i+=1000){const ch=rows.slice(i,i+1000);
     const {data,error}=await sb.rpc('import_leads',{p_rows:ch,p_owner:tp,p_src:src});if(error){fail(error);break}
