@@ -133,6 +133,10 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#5b8cff12}
 .note{font-size:13px;color:var(--mut);margin:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;background:var(--s2);border:1px solid var(--ln);border-radius:12px;padding:12px 18px;box-shadow:0 10px 40px #000a;max-width:calc(100% - 32px)}
 .toast.bad{border-color:#ff8a8a;color:#ffb3b3}
+.drop{position:relative;display:grid;gap:4px;place-items:center;text-align:center;padding:30px 16px;border:2px dashed var(--ln);border-radius:14px;cursor:pointer;color:var(--ink);font-size:16px}
+.drop b{font-size:18px}.drop span{color:var(--mut);font-size:14px}
+.drop:hover,.drop.on{border-color:var(--ac);background:#5b8cff14}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
 .load{padding:40px;text-align:center;color:var(--mut)}
 </style>
 <div id="root"><div class="load">Chargement…</div></div>
@@ -255,7 +259,7 @@ function equipe(){
 function importV(){
   return`<div class="vh"><h1>Importer des leads</h1></div><div class="grid2"><form class="box" id="imf">
   <h2>1. Le fichier</h2>
-  <label>Fichier Excel ou CSV<input type="file" id="ifile" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"></label>
+  <label class="drop" id="dz"><input type="file" id="ifile" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"><b>Glisse ton fichier ici</b><span id="dzn">ou clique pour le choisir · Excel ou CSV</span></label>
   <label>Ou colle les lignes copiées depuis Google Sheets<textarea id="itxt" placeholder="Sélectionne les lignes dans Google Sheets, copie, puis colle ici"></textarea></label>
   <div id="iprev"></div>
   <h2>2. Le télépro</h2><label>Attribuer à<select id="itp">${S.users.filter(u=>u.role==='tp').map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
@@ -324,7 +328,7 @@ function renderImp(){
 let xlsxP=null;
 const loadXLSX=()=>xlsxP||(xlsxP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;ko(new Error('Impossible de charger le lecteur Excel. Vérifie ta connexion.'))};document.head.appendChild(s)}));
 async function readFile(f){
-  const p=$('#iprev');p.innerHTML='<p class="mut">Lecture du fichier…</p>';$('#itxt').value='';
+  const p=$('#iprev');if($('#dzn'))$('#dzn').textContent=f.name;p.innerHTML='<p class="mut">Lecture du fichier…</p>';$('#itxt').value='';
   try{
     if(/\.(csv|tsv|txt)$/i.test(f.name)){loadRows(parse(await f.text()),f.name);return}
     await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
@@ -415,6 +419,11 @@ document.addEventListener('change',async e=>{
   else if(t.id==='ifile'&&t.files[0])readFile(t.files[0]);
   else if(t.dataset.map&&imp){imp.map[t.dataset.map]=+t.value;renderImp()}
 });
+let dragN=0;
+document.addEventListener('dragenter',e=>{if(!me||me.role!=='admin'||!e.dataTransfer?.types?.includes('Files'))return;e.preventDefault();dragN++;if(view!=='import'){view='import';openId=null;$('#fiche').innerHTML='';renderMain()}$('#dz')?.classList.add('on')});
+document.addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files'))e.preventDefault()});
+document.addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('#dz')?.classList.remove('on')}});
+document.addEventListener('drop',e=>{if(!e.dataTransfer?.files?.length)return;e.preventDefault();dragN=0;$('#dz')?.classList.remove('on');if(me&&me.role==='admin'&&view==='import')readFile(e.dataTransfer.files[0])});
 setInterval(async()=>{if(me&&!$('#dlg').innerHTML&&!busy&&document.visibilityState==='visible'&&!document.activeElement?.matches('input,textarea,select')){await load();renderMain();if(openId){renderF();loadEv()}}},60000);
 boot().catch(fail);
 }
