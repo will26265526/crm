@@ -16,6 +16,7 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--s2);border:1px solid var(--ln)}
 button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
 button:hover{border-color:var(--ac)}
+button.sel{background:#5b8cff33;border-color:var(--ac);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--ac)}
 input,select,textarea{background:#0c0f14;border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
 textarea{min-height:90px;resize:vertical}
 :focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
@@ -273,12 +274,13 @@ function importV(){
   if(dsrc!=='__all'&&!srcs.includes(dsrc))dsrc='__all';const pool=poolOf(dsrc);
   return`<div class="vh"><h1>Réserve de leads</h1></div><div class="grid2">
   <form class="box" id="dsf"><h2>Distribuer</h2>
-  <label>Fichier à distribuer<select id="dsrc"><option value="__all">Tous les fichiers (${resTot()})</option>${srcs.map(x=>`<option value="${esc(x)}" ${dsrc===x?'selected':''}>${esc(srcName(x))} (${poolOf(x)})</option>`).join('')}</select></label>
-  <p style="margin:0"><b style="font-family:var(--hd);font-size:40px;line-height:1">${pool}</b> <span class="mut">lead${pool>1?'s':''} disponible${pool>1?'s':''}${dsrc==='__all'?' en réserve':' dans « '+esc(srcName(dsrc))+' »'}</span></p>
+  <div class="acts"><button type="button" data-a="dmode" data-m="rand" class="${dsrc==='__all'?'sel':''}">Aléatoire sur tous les fichiers</button><button type="button" data-a="dmode" data-m="file" class="${dsrc!=='__all'?'sel':''}" ${srcs.length?'':'disabled'}>Choisir un fichier</button></div>
+  ${dsrc==='__all'?'<p class="note" style="margin:0">Les leads sont tirés au hasard parmi tous les fichiers de la réserve.</p>':`<label>Fichier à distribuer<select id="dsrc">${srcs.map(x=>`<option value="${esc(x)}" ${dsrc===x?'selected':''}>${esc(srcName(x))} (${poolOf(x)})</option>`).join('')}</select></label>`}
+  <p style="margin:0"><b style="font-family:var(--hd);font-size:40px;line-height:1">${pool}</b> <span class="mut">lead${pool>1?'s':''} disponible${pool>1?'s':''}${dsrc==='__all'?' en réserve, tous fichiers confondus':' dans « '+esc(srcName(dsrc))+' »'}</span></p>
   ${T.length?`<div class="team">${T.map(u=>`<label class="mem" style="color:var(--ink)"><b>${esc(u.name)}</b><small>${stat(u)}</small><input type="number" min="0" max="${pool}" step="1" inputmode="numeric" placeholder="0" data-dist="${u.id}" style="width:110px;min-height:40px" aria-label="Nombre de leads pour ${esc(u.name)}"></label>`).join('')}</div>
   <div class="acts"><button type="button" data-a="eq">Répartir équitablement</button></div>
   <p class="msg" id="dmsg"></p><button class="pri" ${pool?'':'disabled'}>Distribuer les leads</button>`:'<p class="note">Crée d\'abord des comptes télépros dans Équipe.</p>'}
-  <p class="note">Les leads partent dans l'ordre du fichier, les premiers importés d'abord.</p></form>
+  <p class="note">${dsrc==='__all'?'Mode aléatoire : chaque télépro reçoit un mélange de leads venant des différents fichiers.':'Mode fichier : les leads partent dans l\'ordre du fichier, les premiers importés d\'abord.'}</p></form>
   ${srcs.length?`<div class="box"><h2>Fichiers en réserve</h2><div class="team">${srcs.map(x=>`<div class="mem"><b>${esc(srcName(x))}</b><small>${poolOf(x)} lead${poolOf(x)>1?'s':''} restant${poolOf(x)>1?'s':''}</small><button type="button" data-a="ren" data-src="${esc(x)}" style="min-height:38px;font-size:14px">Renommer</button></div>`).join('')}</div></div>`:''}
   <form class="box" id="imf">
   <h2>Ajouter un fichier</h2>
@@ -425,6 +427,7 @@ document.addEventListener('click',async e=>{
   else if(a==='open')openF(b.dataset.id);
   else if(a==='closeF'){openId=null;$('#fiche').innerHTML=''}
   else if(a==='dlgX')$('#dlg').innerHTML='';
+  else if(a==='dmode'){dsrc=b.dataset.m==='rand'?'__all':((S.res||[]).map(x=>x.source).includes(dsrc)?dsrc:(S.res||[])[0]?.source??'__all');renderMain()}
   else if(a==='eq'){const ins=[...document.querySelectorAll('[data-dist]')];const pool=poolOf(dsrc);const k=Math.floor(pool/ins.length);ins.forEach((i,j)=>i.value=k+(j<pool-k*ins.length?1:0))}
   else if(a==='ren'){const old=b.dataset.src;dlg('Renommer le fichier','<label>Nouveau nom<input id="rnm" required value="'+esc(old)+'"></label>',async()=>{const v=$('#rnm').value.trim();if(!v)return false;
       let qy=sb.from('leads').update({source:v});qy=old?qy.eq('source',old):qy.is('source',null);const {error}=await qy;if(error){fail(error);return false}
@@ -478,7 +481,7 @@ document.addEventListener('submit',async e=>{
     const tot=req.reduce((a,x)=>a+x[1],0);
     if(!tot){$('#dmsg').textContent='Indique combien de leads donner à chaque télépro.';return}
     if(tot>pool){$('#dmsg').textContent='Tu demandes '+tot+' leads mais il n\'en reste que '+pool+(dsrc==='__all'?' en réserve.':' dans ce fichier.');return}
-    const out=[];for(const [id,n] of req){const {data,error}=await sb.rpc('distribute',{p_tp:id,p_n:n,p_src:dsrc==='__all'?null:dsrc});if(error){fail(error);break}out.push(U(id).name+' : '+data)}
+    const out=[];for(const [id,n] of req){const {data,error}=await sb.rpc('distribute',{p_tp:id,p_n:n,p_src:dsrc==='__all'?null:dsrc,p_random:dsrc==='__all'});if(error){fail(error);break}out.push(U(id).name+' : '+data)}
     await load();renderMain();toast('Leads distribués · '+out.join(' · '))}
   }catch(err){fail(err)}finally{busy=false;if(btn)btn.disabled=false}
 });
