@@ -59,7 +59,12 @@ main{overflow:auto;padding:28px clamp(16px,3vw,40px) 60px}
 .kpi span{font-size:14px;color:var(--mut)}
 .kpi.hi{background:linear-gradient(135deg,#5b8cff33,#7fe3d014);border-color:#5b8cff66}
 .bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.bar input{flex:1 1 260px;width:auto}.bar select{flex:0 1 220px;width:auto}
+.bar input{flex:1 1 260px;width:auto}.sbox{position:relative;flex:1 1 260px}.bar .sbox input{width:100%}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:6;background:var(--s1);border:1px solid var(--ln);border-radius:14px;box-shadow:0 24px 60px #000c;overflow:hidden;max-height:min(70vh,520px);overflow-y:auto}
+.sug button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:10px 14px;min-height:56px;border-bottom:1px solid #222a37}
+.sug button:last-child{border-bottom:0}.sug button.on,.sug button:hover{background:#5b8cff22}
+.sug .n{flex:1;display:grid;gap:1px}.sug .n span{color:var(--mut);font-size:14px}.sug mark{background:#7fe3d033;color:var(--ink);border-radius:3px;padding:0 1px}
+.sug .none{padding:14px;color:var(--mut);font-size:14px}.bar select{flex:0 1 220px;width:auto}
 table{width:100%;border-collapse:collapse;background:var(--s1);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
 th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:12px 14px;border-bottom:1px solid var(--ln)}
 td{padding:12px 14px;border-bottom:1px solid #222a37}
@@ -220,16 +225,30 @@ function renderMain(){
     const n=S.leads.filter(l=>l.owner&&canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)).length;
     m.innerHTML=`<div class="vh"><h1>${{leads:'Mes leads',proc:'Clients en procédure',perdus:'Leads perdus'}[view]}</h1></div>
       <p class="cnt">${n} ${view==='leads'?'lead'+(n>1?'s':'')+' à appeler':view==='proc'?'client'+(n>1?'s':'')+' en cours':'lead'+(n>1?'s':'')+' pas intéressé'+(n>1?'s':'')}</p>
-      <div class="bar" style="max-width:820px"><input id="q" type="search" placeholder="Rechercher un client…" value="${esc(q)}">${ownerSel()}</div><div id="list"></div>`;
+      <div class="bar" style="max-width:820px"><div class="sbox"><input id="q" type="search" autocomplete="off" placeholder="Rechercher : nom, prénom, numéro, email…" value="${esc(q)}" aria-label="Rechercher un client" aria-autocomplete="list" aria-controls="sug"><div id="sug" class="sug" role="listbox" hidden></div></div>${ownerSel()}</div><div id="list"></div>`;
     fillList();
   }else if(view==='agenda')m.innerHTML=agenda();
   else if(view==='equipe')m.innerHTML=equipe();
   else if(view==='import')m.innerHTML=importV();
   else if(view==='chiffre')m.innerHTML=chiffreV();
 }
+const nz=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const telN=t=>{let d=String(t??'').replace(/\D/g,'');if(d.startsWith('0033'))d=d.slice(4);else if(d.startsWith('33')&&d.length>=11)d=d.slice(2);return d.replace(/^0+/,'')};
+function mkMatch(qs){const t=nz(qs).trim();if(!t)return null;const dq=t.replace(/[\s.\-()+]/g,'');
+  if(/^\d{2,}$/.test(dq)){let d=dq;if(d.startsWith('0033'))d=d.slice(4);else if(d.startsWith('33')&&d.length>=4)d=d.slice(2);d=d.replace(/^0+/,'');return l=>!!d&&telN(l.tel).includes(d)||nz(l.email).includes(dq)}
+  const ws=t.split(/\s+/);return l=>{const h=nz([l.prenom,l.nom,l.email,l.tel,...Object.values(l.extra||{})].join(' '));return ws.every(w=>/^\d+$/.test(w)?(telN(l.tel).includes(w.replace(/^0+/,''))||h.includes(w)):h.includes(w))}}
+let sugI=-1,sugL=[];
+const hl=(txt,qs)=>{const t=String(txt??'');const ws=nz(qs).trim().split(/\s+/).filter(w=>w.length>0&&!/^\d+$/.test(w));if(!ws.length)return esc(t);const n=nz(t);let out='',i=0;const marks=[];ws.forEach(w=>{let k=n.indexOf(w);if(k>=0)marks.push([k,k+w.length])});marks.sort((a,b)=>a[0]-b[0]);for(const [a,b] of marks){if(a<i)continue;out+=esc(t.slice(i,a))+'<mark>'+esc(t.slice(a,b))+'</mark>';i=b}return out+esc(t.slice(i))};
+function showSug(){const box=$('#sug');if(!box)return;const M=mkMatch(q);if(!M||nz(q).trim().replace(/\s/g,'').length<2){box.hidden=true;box.innerHTML='';sugL=[];return}
+  const order={lead:0,proc:1,perdu:2};const all=S.leads.filter(l=>l.owner&&canSee(l)&&(!filt||l.owner===filt)&&M(l));
+  sugL=all.sort((a,b)=>order[a.status]-order[b.status]||(b.assigned_at||b.created_at).localeCompare(a.assigned_at||a.created_at)).slice(0,8);sugI=-1;
+  box.innerHTML=sugL.length?sugL.map((l,i)=>`<button type="button" role="option" data-a="sugo" data-id="${l.id}" data-i="${i}"><span class="n"><b>${hl(nm(l),q)}</b><span>${esc(l.tel)}${l.email?' · '+hl(l.email,q):''}${me.role!=='tp'?' · '+esc(U(l.owner)?.name):''}</span></span><i class="tag ${l.status==='proc'?'pr':l.status==='perdu'?'red':''}" style="font-style:normal">${l.status==='proc'?'En procédure':l.status==='perdu'?'Perdu':'Lead'}</i></button>`).join('')+(all.length>8?`<div class="none">${all.length-8} autre${all.length-8>1?'s':''} résultat${all.length-8>1?'s':''} : précise ta recherche.</div>`:''):'<div class="none">Aucun client trouvé.</div>';
+  box.hidden=false}
+function sugMove(d){const bs=[...document.querySelectorAll('#sug button')];if(!bs.length)return;sugI=(sugI+d+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('on',i===sugI));bs[sugI].scrollIntoView({block:'nearest'})}
+function sugClose(){const b=$('#sug');if(b){b.hidden=true}}
 function fillList(){
-  const el=$('#list');if(!el)return;const boss=me.role!=='tp';const s=q.toLowerCase();
-  const ls=S.leads.filter(l=>l.owner&&canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)&&(!s||[l.nom,l.prenom,l.email,l.tel,...Object.values(l.extra||{})].join(' ').toLowerCase().includes(s)));
+  const el=$('#list');if(!el)return;const boss=me.role!=='tp';const M=mkMatch(q);
+  const ls=S.leads.filter(l=>l.owner&&canSee(l)&&l.status===ST[view]&&(!filt||l.owner===filt)&&(!M||M(l)));
   if(!ls.length){el.innerHTML=`<div class="empty" style="max-width:820px">${q?'Aucun résultat pour cette recherche.':view==='leads'?'Aucun lead pour le moment.':view==='proc'?'Aucun client en procédure pour le moment.':'Aucun lead perdu.'}</div>`;return}
   const ad=l=>l.assigned_at||l.created_at;ls.sort((a,b)=>view==='leads'?ad(b).localeCompare(ad(a)):b.updated_at.localeCompare(a.updated_at));
   const shown=ls.slice(0,300);
@@ -456,11 +475,12 @@ const after=async()=>{renderMain();if(openId){renderF();await loadEv()}};
 async function toggle(l,s){const st={...(l.steps||{})};st[s]=!st[s];if(await upd(l,{steps:st})){await logEv(l,'e',(st[s]?'Étape validée : ':'Étape décochée : ')+STEPS.find(x=>x[0]===s)[1]);after()}}
 async function nav(v){view=v;q='';openId=null;$('#fiche').innerHTML='';renderMain();await load();renderMain()}
 
-document.addEventListener('click',async e=>{
+document.addEventListener('click',async e=>{if(!e.target.closest('.sbox'))sugClose();
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='out'){await sb.auth.signOut();me=null;openId=null;boot()}
   else if(a==='nav')nav(b.dataset.v);
   else if(a==='open')openF(b.dataset.id);
+  else if(a==='sugo'){sugClose();openF(b.dataset.id)}
   else if(a==='closeF'){openId=null;$('#fiche').innerHTML=''}
   else if(a==='dlgX')$('#dlg').innerHTML='';
   else if(a==='vpct'){vf[b.dataset.k]=+b.dataset.v;renderMain()}
@@ -497,7 +517,8 @@ document.addEventListener('click',async e=>{
       const r=await sb.auth.signInWithPassword({email:me.login+DOM,password:n});if(r.error){me=null;await sb.auth.signOut();boot();return}
       toast('Mot de passe changé · les autres sessions ont été coupées')},'Changer le mot de passe')}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').innerHTML)$('#dlg').innerHTML='';else if(openId){openId=null;$('#fiche').innerHTML=''}}});
+document.addEventListener('keydown',e=>{if(e.target.id==='q'&&$('#sug')&&!$('#sug').hidden){if(e.key==='ArrowDown'){e.preventDefault();sugMove(1);return}if(e.key==='ArrowUp'){e.preventDefault();sugMove(-1);return}if(e.key==='Enter'){e.preventDefault();const l=sugL[sugI<0?0:sugI];if(l){sugClose();openF(l.id)}return}if(e.key==='Escape'){sugClose();return}}
+  if(e.key==='Escape'){if($('#dlg').innerHTML)$('#dlg').innerHTML='';else if(openId){openId=null;$('#fiche').innerHTML=''}}});
 document.addEventListener('submit',async e=>{
   e.preventDefault();const id=e.target.id;if(busy)return;busy=true;const btn=e.target.querySelector('button.pri');if(btn)btn.disabled=true;
   try{
@@ -532,7 +553,7 @@ document.addEventListener('submit',async e=>{
     await load();renderMain();toast('Leads distribués · '+out.join(' · '))}
   }catch(err){fail(err)}finally{busy=false;if(btn)btn.disabled=false}
 });
-document.addEventListener('input',e=>{const VI={vmt:'mt',vcl:'cl',vday:'day',vpart:'part'};if(VI[e.target.id]){vf[VI[e.target.id]]=e.target.value;const p=$('#vprev');if(p)p.innerHTML=vPrev();if(e.target.id==='vpart')renderMainKeep(e.target)}else if(e.target.id==='q'){q=e.target.value;fillList()}else if(e.target.id==='itxt'){const v=e.target.value;if(v.trim())loadRows(parse(v),'le texte collé');else{imp=null;$('#iprev').innerHTML=''}}});
+document.addEventListener('input',e=>{if(e.target.id==='q')setTimeout(showSug,0);const VI={vmt:'mt',vcl:'cl',vday:'day',vpart:'part'};if(VI[e.target.id]){vf[VI[e.target.id]]=e.target.value;const p=$('#vprev');if(p)p.innerHTML=vPrev();if(e.target.id==='vpart')renderMainKeep(e.target)}else if(e.target.id==='q'){q=e.target.value;fillList()}else if(e.target.id==='itxt'){const v=e.target.value;if(v.trim())loadRows(parse(v),'le texte collé');else{imp=null;$('#iprev').innerHTML=''}}});
 document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.id==='of'){filt=t.value;renderMain()}
