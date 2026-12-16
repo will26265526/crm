@@ -249,7 +249,7 @@ function stat(u){const ls=S.leads.filter(l=>l.owner===u.id);return`${ls.filter(l
 function equipe(){
   const chefs=S.users.filter(u=>u.role==='chef'&&(me.role==='admin'||u.id===me.id));
   const adm=me.role==='admin';
-  const row=u=>`<div class="mem"><b>${esc(u.name)}</b><small>${esc(u.login)}${u.role==='tp'?' · '+stat(u):''}${adm?' · '+(S.ll?.[u.id]?'Dernière connexion le '+ft(S.ll[u.id]):'Jamais connecté'):''}</small>${adm&&u.role==='tp'?`<select data-chef="${u.id}" aria-label="Chef de plateau de ${esc(u.name)}"><option value="">Sans chef</option>${S.users.filter(c=>c.role==='chef').map(c=>`<option value="${c.id}" ${u.chef===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}${adm?`<button data-a="pw" data-id="${u.id}" style="min-height:38px;font-size:14px">Mot de passe</button>`:''}</div>`;
+  const row=u=>`<div class="mem"><b>${esc(u.name)}</b><small>${esc(u.login)}${u.role==='tp'?' · '+stat(u):''}${adm?' · '+(S.ll?.[u.id]?'Dernière connexion le '+ft(S.ll[u.id]):'Jamais connecté'):''}</small>${adm&&u.role==='tp'?`<select data-chef="${u.id}" aria-label="Chef de plateau de ${esc(u.name)}"><option value="">Sans chef</option>${S.users.filter(c=>c.role==='chef').map(c=>`<option value="${c.id}" ${u.chef===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}${adm?`<button data-a="pw" data-id="${u.id}" style="min-height:38px;font-size:14px">Mot de passe</button>${u.active===false?`<i class="tag red">Bloqué</i><button data-a="unblock" data-id="${u.id}" style="min-height:38px;font-size:14px">Débloquer</button>`:`<button class="red" data-a="block" data-id="${u.id}" style="min-height:38px;font-size:14px">Bloquer l'accès</button>`}`:''}</div>`;
   const teams=chefs.map(c=>{const t=S.users.filter(u=>u.role==='tp'&&u.chef===c.id);return`<div class="box"><h2>${esc(c.name)}</h2><span class="mut" style="font-size:14px;margin-top:-8px">Chef de plateau · ${t.length} télépro${t.length>1?'s':''}</span>${adm?row(c):''}<div class="team">${t.map(row).join('')||'<span class="note">Aucun télépro dans cette équipe.</span>'}</div></div>`}).join('');
   if(!adm)return`<div class="vh"><h1>Mon équipe</h1></div><div class="grid2">${teams||'<div class="empty">Aucun télépro pour le moment.</div>'}</div>`;
   const free=S.users.filter(u=>u.role==='tp'&&!u.chef);
@@ -269,7 +269,7 @@ function equipe(){
   ${free.length?`<div class="box"><h2>Télépros sans chef</h2><div class="team">${free.map(row).join('')}</div></div>`:''}</div>`;
 }
 function importV(){
-  const T=S.users.filter(u=>u.role==='tp');const srcs=(S.res||[]).map(x=>x.source);
+  const T=S.users.filter(u=>u.role==='tp'&&u.active!==false);const srcs=(S.res||[]).map(x=>x.source);
   if(dsrc!=='__all'&&!srcs.includes(dsrc))dsrc='__all';const pool=poolOf(dsrc);
   return`<div class="vh"><h1>Réserve de leads</h1></div><div class="grid2">
   <form class="box" id="dsf"><h2>Distribuer</h2>
@@ -286,7 +286,7 @@ function importV(){
   <label>Ou colle les lignes copiées depuis Google Sheets<textarea id="itxt" placeholder="Sélectionne les lignes dans Google Sheets, copie, puis colle ici"></textarea></label>
   <div id="iprev"></div>
   <label>Nom du fichier<input id="ifn" placeholder="Ex. Fichier Alpha décembre"></label>
-  <label>Où mettre ces leads ?<select id="itp"><option value="">Dans la réserve (à distribuer ensuite)</option>${S.users.filter(u=>u.role==='tp').map(u=>`<option value="${u.id}">Directement à ${esc(u.name)}</option>`).join('')}</select></label>
+  <label>Où mettre ces leads ?<select id="itp"><option value="">Dans la réserve (à distribuer ensuite)</option>${S.users.filter(u=>u.role==='tp'&&u.active!==false).map(u=>`<option value="${u.id}">Directement à ${esc(u.name)}</option>`).join('')}</select></label>
   <p class="msg" id="imsg"></p><button class="pri" id="ibtn">Importer les leads</button></form>
   <div class="box"><h2>Comment ça marche</h2><p style="margin:0">Dépose ton fichier tel quel, avec ou sans ligne de titres. Le CRM trouve tout seul le <b>prénom</b>, le <b>nom</b>, l'<b>email</b>, le <b>téléphone</b>, le <b>montant</b> et la <b>plateforme</b> s'il y en a une, et ignore les autres colonnes.</p><p style="margin:0" class="mut">Vérifie l'aperçu avant d'importer : si une colonne est mal reconnue, change-la dans la liste. Les lignes sans téléphone ni email, et les clients déjà présents dans le CRM (même téléphone ou même email), sont ignorés.</p><p style="margin:0" class="mut">Google Sheets : copie-colle les lignes, ou fais Fichier › Télécharger › Microsoft Excel et dépose le fichier.</p></div></div>`;
 }
@@ -431,6 +431,13 @@ document.addEventListener('click',async e=>{
       S.rdvs.push(data);await logEv(l,'e','RDV posé le '+fd(d)+' à '+h+(no?' — '+no:''));after()},'Poser le RDV')}
   else if(a==='pw'){const u=U(b.dataset.id);dlg('Nouveau mot de passe pour '+u.name,'<label>Nouveau mot de passe<input id="np" required minlength="10" autocomplete="new-password"></label><div class="acts"><button type="button" data-a="gen" data-t="np">Générer un mot de passe sûr</button></div><p class="note">10 caractères minimum, avec au moins une lettre et un chiffre. '+esc(u.name)+' sera déconnecté(e) de tous ses appareils et devra se reconnecter avec ce nouveau mot de passe.</p>',async()=>{
       const {error}=await sb.rpc('admin_set_password',{p_id:u.id,p_pw:$('#np').value});if(error){$('#de').textContent=error.message;return false}toast('Mot de passe modifié pour '+u.name+' · ses sessions ont été coupées')},'Enregistrer')}
+  else if(a==='block'){const u=U(b.dataset.id);const n=S.leads.filter(l=>l.owner===u.id&&l.status==='lead').length;
+    dlg('Bloquer l\'accès de '+u.name,'<p style="margin:0">'+esc(u.name)+' sera déconnecté(e) immédiatement de tous ses appareils et ne pourra plus se connecter.</p><p style="margin:0"><b>'+n+' lead'+(n>1?'s':'')+' à traiter</b> repartiront dans la réserve, dans leur fichier d\'origine.</p><p class="note" style="margin:0">Les clients en procédure et les leads « Pas intéressé » restent rattachés à '+esc(u.name)+' : tu les vois toujours. Tu pourras débloquer l\'accès plus tard, mais les leads remis en réserve ne reviendront pas automatiquement.</p>',async()=>{
+      const {data,error}=await sb.rpc('admin_block_user',{p_id:u.id});if(error){$('#de').textContent=error.message;return false}
+      await load();renderMain();toast('Accès de '+u.name+' bloqué · '+data+' lead'+(data>1?'s':'')+' remis dans la réserve')},'Bloquer l\'accès')}
+  else if(a==='unblock'){const u=U(b.dataset.id);dlg('Débloquer l\'accès de '+u.name,'<p style="margin:0">'+esc(u.name)+' pourra de nouveau se connecter avec son mot de passe actuel. Pense à lui en donner un nouveau avec le bouton « Mot de passe ».</p>',async()=>{
+      const {error}=await sb.rpc('admin_unblock_user',{p_id:u.id});if(error){$('#de').textContent=error.message;return false}
+      await load();renderMain();toast('Accès de '+u.name+' débloqué')},'Débloquer')}
   else if(a==='gen'){const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';const r=crypto.getRandomValues(new Uint32Array(14));let p='';for(const x of r)p+=A[x%A.length];p=p.slice(0,12)+(2+r[0]%8);const t=$('#'+b.dataset.t);if(t){t.type='text';t.value=p;t.select()}}
   else if(a==='mypw'){dlg('Changer mon mot de passe','<label>Mot de passe actuel<input id="op" type="password" required autocomplete="current-password"></label><label>Nouveau mot de passe<input id="np" type="password" required minlength="10" autocomplete="new-password"></label><label>Confirme le nouveau mot de passe<input id="np2" type="password" required autocomplete="new-password"></label><p class="note">10 caractères minimum, avec au moins une lettre et un chiffre.</p>',async()=>{
       const o=$('#op').value,n=$('#np').value;if(n!==$('#np2').value){$('#de').textContent='Les deux nouveaux mots de passe ne sont pas identiques.';return false}
