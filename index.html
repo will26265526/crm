@@ -556,7 +556,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('.sbox'))sugClo
       <div class="row2"><label>Montant (facultatif)<input id="nl_m" autocomplete="off" placeholder="Ex. 5000"></label><label>Plateforme (facultatif)<input id="nl_pl" autocomplete="off"></label></div>
       ${mine?'':`<label>Pour qui ?<select id="nl_o">${opts}</select></label>`}
       <label>Commentaire (facultatif)<textarea id="nl_c" style="min-height:70px" placeholder="Ex. Client recommandé par…"></textarea></label>
-      <p class="note" style="margin:0">Il faut au moins un nom ou un prénom, et un téléphone ou un email. Si le client existe déjà dans le CRM, il ne sera pas recréé.</p>`,async()=>{
+      <p class="note" style="margin:0">Il faut au moins un nom ou un prénom, et un téléphone ou un email. Le lead est ajouté même si le client existe déjà dans le CRM.</p>`,async()=>{
       const v=id=>($('#'+id)?.value||'').trim();const tel=v('nl_t')?fmtTel(v('nl_t')):'';const mt=v('nl_m')?fmtAmt(v('nl_m')):'';
       const {data,error}=await sb.rpc('create_lead',{p_prenom:title(v('nl_p')),p_nom:title(v('nl_n')),p_tel:tel,p_email:v('nl_e'),p_montant:mt,p_plat:v('nl_pl'),p_owner:mine?me.id:(v('nl_o')||null),p_comment:v('nl_c')});
       if(error){$('#de').textContent=error.message;return false}
